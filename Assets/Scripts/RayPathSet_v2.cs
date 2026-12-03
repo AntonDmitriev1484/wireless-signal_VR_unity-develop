@@ -17,6 +17,9 @@ public class RayPathSet_v2: MonoBehaviour
     // intenal variable to keep the path positions index
     [HideInInspector] public int PathPositionsIdx;
     [HideInInspector] public float TotalPowerNum;
+    // New CSV layout only: power (dBm) at each point of PathPositions - Tx, every
+    // interaction, then Rx. Empty for files in the old layout.
+    [HideInInspector] public List<float> PathPowers_dBm = new List<float>();
 
     public void ParsePathPositionsString(string positionsString)
     {

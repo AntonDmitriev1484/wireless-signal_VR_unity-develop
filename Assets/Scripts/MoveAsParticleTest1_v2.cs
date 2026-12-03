@@ -161,6 +161,14 @@ public class MoveAsParticleTest1_v2 : MonoBehaviour
     // Arrays to track path distances
     private float[] pathTotalLengths;  // Total length of each ray path
     private float[] pathDistanceTraveled;  // Distance traveled by each ray
+
+    // Per-point power (new CSV layout). pathPointDistances[i][k] is the distance along path i
+    // to its point k; a particle shows PathPowers_dBm[k] from point k until it reaches point k+1.
+    private float[][] pathPointDistances;
+    // Opacity scale of the loaded dataset: highest starting power -> 1, lowest received power -> 0.
+    private float powerScaleMax_dBm;
+    private float powerScaleMin_dBm;
+    private bool hasPowerScale;
     // = Color Control ======================================================== END
 
     // Ray moving play/pause toggle control ===========================
@@ -181,10 +189,11 @@ public class MoveAsParticleTest1_v2 : MonoBehaviour
 
     private GameObject RxObjGrp; // Group to hold all Rx objects
 
-    // Datasets whose receivers are not drawn. demo_lit_full ends its paths at ~1300 sample
+    // Datasets whose receivers are not drawn. demo_lit_full (and demo_lit_power_loss, the same
+    // paths in the new CSV layout) ends its paths at ~1300 sample
     // points across the room, so drawing a receiver at each one would fill the room with antennas.
     [SerializeField, Tooltip("CSV names (no .csv) for which no receiver prefabs are spawned")]
-    private string[] datasetsWithoutRxMarkers = { "demo_lit_full" };
+    private string[] datasetsWithoutRxMarkers = { "demo_lit_full", "demo_lit_power_loss" };
     private string currentDataSetName;
     private GameObject TxObjGrp;
 
@@ -588,6 +597,7 @@ public class MoveAsParticleTest1_v2 : MonoBehaviour
                 particle.position = pathPositions[0];
                 // Init this particle color to red
                 particle.startColor = new Color(1, 0, 0, 1f); // Red color
+                ApplyPowerAlpha(ref particle, i, 0f); // starting power
 
                 // Init particle size to raySize to make sure the particle is visible
                 particle.startSize = this.raySize;
@@ -621,17 +631,20 @@ public class MoveAsParticleTest1_v2 : MonoBehaviour
     {
         pathTotalLengths = new float[loadedRaysPath.Count];
         pathDistanceTraveled = new float[loadedRaysPath.Count];
+        pathPointDistances = new float[loadedRaysPath.Count][];
 
         // Calculate total length for each path
         for (int i = 0; i < loadedRaysPath.Count; i++)
         {
             float totalLength = 0f;
             var positions = loadedRaysPath[i].PathPositions;
+            pathPointDistances[i] = new float[positions.Count];
 
             // Sum up the distances between consecutive points
             for (int j = 0; j < positions.Count - 1; j++)
             {
                 totalLength += Vector3.Distance(positions[j], positions[j + 1]);
+                pathPointDistances[i][j + 1] = totalLength;
             }
 
             pathTotalLengths[i] = totalLength;
@@ -639,6 +652,61 @@ public class MoveAsParticleTest1_v2 : MonoBehaviour
 
             //Debug.Log($"Ray {i}: Total path length = {totalLength}, Min power = {loadedRaysPath[i].PowerNum}");
         }
+
+        InitializePowerScale();
+    }
+
+    // Opacity scale for the loaded dataset: the highest starting power of any path maps to 1,
+    // the lowest power received at the end of any path maps to 0. Only datasets in the new
+    // CSV layout have per-point powers; for the others there is no scale and opacity is untouched.
+    private void InitializePowerScale()
+    {
+        hasPowerScale = false;
+        powerScaleMax_dBm = float.MinValue;
+        powerScaleMin_dBm = float.MaxValue;
+
+        foreach (RayPathSet_v2 rayPath in loadedRaysPath)
+        {
+            List<float> powers = rayPath.PathPowers_dBm;
+            if (powers == null || powers.Count == 0) continue;
+            powerScaleMax_dBm = Mathf.Max(powerScaleMax_dBm, powers[0]);
+            powerScaleMin_dBm = Mathf.Min(powerScaleMin_dBm, powers[powers.Count - 1]);
+            hasPowerScale = true;
+        }
+
+        if (hasPowerScale)
+            Debug.Log($"Particle opacity scale: {powerScaleMax_dBm} dBm (1) to {powerScaleMin_dBm} dBm (0)");
+    }
+
+    // Opacity (1..0) of ray i after it has travelled distanceTraveled along its path, or -1 when
+    // the ray has no per-point powers. The power steps at each interaction point: on the segment
+    // from point k to point k+1 the ray shows power k, and it switches to power k+1 as soon as it
+    // reaches point k+1.
+    private float GetPowerAlpha(int i, float distanceTraveled)
+    {
+        if (!hasPowerScale || pathPointDistances == null || i >= pathPointDistances.Length) return -1f;
+
+        List<float> powers = loadedRaysPath[i].PathPowers_dBm;
+        float[] pointDistances = pathPointDistances[i];
+        if (powers == null || powers.Count == 0 || pointDistances.Length != powers.Count) return -1f;
+
+        int k = 0;
+        while (k + 1 < pointDistances.Length && distanceTraveled >= pointDistances[k + 1]) k++;
+
+        float range = powerScaleMax_dBm - powerScaleMin_dBm;
+        if (range <= Mathf.Epsilon) return 1f;
+        return Mathf.Clamp01((powers[k] - powerScaleMin_dBm) / range);
+    }
+
+    // Sets the particle's opacity from its power, keeping its colour.
+    private void ApplyPowerAlpha(ref ParticleSystem.Particle particle, int i, float distanceTraveled)
+    {
+        float alpha = GetPowerAlpha(i, distanceTraveled);
+        if (alpha < 0f) return;
+
+        Color32 c = particle.startColor;
+        c.a = (byte)Mathf.RoundToInt(alpha * 255f);
+        particle.startColor = c;
     }
 
 
@@ -831,10 +899,23 @@ public class MoveAsParticleTest1_v2 : MonoBehaviour
             // Split the CSV data into lines
             string[] lines = csvData.Split(new[] { '\r', '\n' }, StringSplitOptions.RemoveEmptyEntries);
 
+            // The header tells the two CSV layouts apart (see IsPowerArrayLayout).
+            bool powerArrayLayout = lines.Length > 0 && IsPowerArrayLayout(lines[0]);
+
             // To skip the header line, start processing from the second line (index 1) 
             for (int i = 1; i < lines.Length; i++)
             {
-                LoadDataFromCSVLine(lines[i]); // Pass each data line to the processing method
+                if (powerArrayLayout)
+                {
+                    RayPathSet_v2 rayPath = ParsePowerArrayLine(lines[i]);
+                    // ReferenceEquals, not != : RayPathSet_v2 is a MonoBehaviour made with `new`, and
+                    // Unity's == treats such objects as null even though they are usable.
+                    if (!ReferenceEquals(rayPath, null)) loadedRaysPath.Add(rayPath);
+                }
+                else
+                {
+                    LoadDataFromCSVLine(lines[i]); // Pass each data line to the processing method
+                }
             }
         }
         catch (Exception e)
@@ -876,6 +957,76 @@ public class MoveAsParticleTest1_v2 : MonoBehaviour
         {
             Debug.LogError("Error reading CSV file: " + e.Message);
         }
+    }
+
+    // Two CSV layouts are in Resources:
+    //   old: Rx_Number,Path_Power_dBm,Interaction_Description,Total_Interactions_for_Path,RSS_dBm,Interaction_Coordinates
+    //   new: Rx_Number,Interaction_Description,Total_Interactions_for_Path,RSS_dBm,Interaction_Coordinates,Path_Power_dBm[,Path_Power_dBm_relative]
+    // In the new one Path_Power_dBm comes after the coordinates and holds one power per point.
+    static bool IsPowerArrayLayout(string header)
+    {
+        int coords = header.IndexOf("Interaction_Coordinates", StringComparison.Ordinal);
+        int power = header.IndexOf("Path_Power_dBm", StringComparison.Ordinal);
+        return coords >= 0 && power > coords;
+    }
+
+    // Parses one data line of the new layout. Returns null (after logging) if the line is malformed.
+    RayPathSet_v2 ParsePowerArrayLine(string line)
+    {
+        if (string.IsNullOrWhiteSpace(line) || line.TrimStart().StartsWith("//")) return null;
+
+        // The coordinates are the only quoted field, and the only one containing commas.
+        int q1 = line.IndexOf('"');
+        int q2 = q1 >= 0 ? line.IndexOf('"', q1 + 1) : -1;
+        if (q2 < 0)
+        {
+            Debug.LogError($"Missing quoted Interaction_Coordinates in line: {line}");
+            return null;
+        }
+
+        // Before the quote: Rx_Number, Interaction_Description, Total_Interactions_for_Path, RSS_dBm
+        string[] head = line.Substring(0, q1).Split(',');
+        // After the quote: "", Path_Power_dBm, [Path_Power_dBm_relative]
+        string[] tail = line.Substring(q2 + 1).Split(',');
+        if (head.Length < 4 || tail.Length < 2)
+        {
+            Debug.LogError($"Line does not have the expected fields: {line}");
+            return null;
+        }
+
+        RayPathSet_v2 rayPath = new RayPathSet_v2();
+        rayPath.PathPositionsIdx = 0;
+
+        if (!int.TryParse(head[0].Trim(), out rayPath.RxNum))
+        {
+            Debug.LogError($"Failed to parse RxNum from line: {line}");
+            return null;
+        }
+        rayPath.Interaction_Description = head[1].Trim();
+        if (!int.TryParse(head[2].Trim(), out rayPath.Total_Interactions_for_Path))
+            Debug.LogError($"Failed to parse Total Interactions for Path from line: {line}");
+        if (float.TryParse(head[3].Trim(), out float rss))
+            rayPath.TotalPowerNum = rss;
+
+        rayPath.ParsePathPositionsString(line.Substring(q1 + 1, q2 - q1 - 1));
+
+        foreach (string p in tail[1].Split(new[] { ' ' }, StringSplitOptions.RemoveEmptyEntries))
+        {
+            if (float.TryParse(p, out float dBm)) rayPath.PathPowers_dBm.Add(dBm);
+            else Debug.LogError($"Failed to parse Path_Power_dBm value '{p}' in line: {line}");
+        }
+        if (rayPath.PathPowers_dBm.Count != rayPath.PathPositions.Count)
+        {
+            Debug.LogError($"Path has {rayPath.PathPositions.Count} points but {rayPath.PathPowers_dBm.Count} powers; ignoring its powers: {line}");
+            rayPath.PathPowers_dBm.Clear();
+        }
+
+        // Path_Power_dBm_relative is the old single Path_Power_dBm value, so it keeps feeding
+        // the code that still reads PowerNum.
+        if (tail.Length >= 3 && float.TryParse(tail[2].Trim(), out float relative))
+            rayPath.PowerNum = relative;
+
+        return rayPath;
     }
 
     // Method to process a single line of CSV data
@@ -972,10 +1123,22 @@ public class MoveAsParticleTest1_v2 : MonoBehaviour
             // Split the CSV data into lines
             string[] lines = csvData.Split(new[] { '\r', '\n' }, StringSplitOptions.RemoveEmptyEntries);
 
+            bool powerArrayLayout = lines.Length > 0 && IsPowerArrayLayout(lines[0]);
+
             // To skip the header line, start processing from the second line (index 1) 
             for (int i = 1; i < lines.Length; i++)
             {
-                LoadDataFromCSVLine_Heatmap(lines[i]); // Pass each data line to the processing method
+                if (powerArrayLayout)
+                {
+                    RayPathSet_v2 rayPath = ParsePowerArrayLine(lines[i]);
+                    // ReferenceEquals, not != : RayPathSet_v2 is a MonoBehaviour made with `new`, and
+                    // Unity's == treats such objects as null even though they are usable.
+                    if (!ReferenceEquals(rayPath, null)) loadedHeatmapPath.Add(rayPath);
+                }
+                else
+                {
+                    LoadDataFromCSVLine_Heatmap(lines[i]); // Pass each data line to the processing method
+                }
             }
         }
         catch (Exception e)
@@ -2757,6 +2920,10 @@ public class MoveAsParticleTest1_v2 : MonoBehaviour
         if (isRayMovementPaused)
             return;
 
+        // No dataset loaded (or it loaded no paths): nothing to move.
+        if (particles == null)
+            return;
+
         if (colorHelper == null)
         {
             Debug.LogWarning("ColorHelper reference is missing. Please add a ColorHelper component to your scene and assign it in the Inspector. Particle colors will not be updated.");
@@ -2823,6 +2990,9 @@ public class MoveAsParticleTest1_v2 : MonoBehaviour
                     }
                     pathDistanceTraveled[i] = previousDistance + currentSegmentProgress;
                 }
+
+                // Opacity from the power at the particle's current segment (new CSV layout).
+                ApplyPowerAlpha(ref particle, i, pathDistanceTraveled[i]);
 
                 // Calculate power value based on distance traveled
                 float powerVal = GetPowerValOfRay_dBm(i, pathDistanceTraveled[i]);
@@ -3032,6 +3202,7 @@ public class MoveAsParticleTest1_v2 : MonoBehaviour
         for (int i = 0; i < this.particles.Length; i++) {
             this.particles[i].startColor = this.viz_color;
             this.particles[i].color = this.viz_color;
+            ApplyPowerAlpha(ref this.particles[i], i, 0f); // starting power
         }
 
         if (heatmapWasShown) MakeHeatmap();
