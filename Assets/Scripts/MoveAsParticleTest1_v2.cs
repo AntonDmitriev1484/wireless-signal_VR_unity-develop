@@ -180,6 +180,12 @@ public class MoveAsParticleTest1_v2 : MonoBehaviour
     private bool toggleOnOffLiveMarks = false;  // toggle on/off all live marks 
 
     private GameObject RxObjGrp; // Group to hold all Rx objects
+
+    // Datasets whose receivers are not drawn. demo_lit_full ends its paths at ~1300 sample
+    // points across the room, so drawing a receiver at each one would fill the room with antennas.
+    [SerializeField, Tooltip("CSV names (no .csv) for which no receiver prefabs are spawned")]
+    private string[] datasetsWithoutRxMarkers = { "demo_lit_full" };
+    private string currentDataSetName;
     private GameObject TxObjGrp;
 
     [SerializeField]
@@ -1203,6 +1209,14 @@ public class MoveAsParticleTest1_v2 : MonoBehaviour
         Dictionary<Vector3, GameObject> markedPositions = new Dictionary<Vector3, GameObject>();
 
         rxMarkersByNum.Clear();
+
+        // Old markers were cleared above; this dataset gets no new ones.
+        if (currentDataSetName != null && Array.IndexOf(datasetsWithoutRxMarkers, currentDataSetName) >= 0)
+        {
+            rx_obj = null;
+            Debug.Log($"Skipping Rx markers for dataset '{currentDataSetName}'.");
+            return;
+        }
 
         // Iterate through each path to mark its end point
         for (int i = 0; i < loadedRaysPath.Count; i++)
@@ -2984,6 +2998,7 @@ public class MoveAsParticleTest1_v2 : MonoBehaviour
         bool raysWereShown = ray_objects != null;
 
         Debug.Log($"SetCurrentDataSet({fileName})");
+        currentDataSetName = fileName;
 
         ClearPathLine_MultiPaths();
         highlightedRayPaths.Clear();   // indices point into the outgoing dataset's path list
