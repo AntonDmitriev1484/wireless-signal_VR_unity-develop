@@ -20,6 +20,8 @@ public class RayPathSet_v2: MonoBehaviour
     // New CSV layout only: power (dBm) at each point of PathPositions - Tx, every
     // interaction, then Rx. Empty for files in the old layout.
     [HideInInspector] public List<float> PathPowers_dBm = new List<float>();
+    // CSV file (no extension) this path was loaded from, so variants can treat sets differently.
+    [HideInInspector] public string SourceFile;
 
     public void ParsePathPositionsString(string positionsString)
     {

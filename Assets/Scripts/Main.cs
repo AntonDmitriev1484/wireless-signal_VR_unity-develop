@@ -208,6 +208,37 @@ public class Main : MonoBehaviour
     // the full set (one endpoint per sample point, ~1300 of them) or nothing is being animated.
     private List<RayPathSet_v2> markerPathsOverride;
     private List<RayPathSet_v2> MarkerPaths => markerPathsOverride ?? loadedRaysPath;
+
+    // How the moving rays are drawn (Design Menu toggle).
+    //   Opacity: particle material NewParticleMat, in viz_color; opacity steps down with power.
+    //   Color:   same material (NewParticleMat), fully opaque; colour steps through the colour
+    //            palette with power, red = strong -> blue = weak.
+    // Both use the same per-point power scale and step at the same interaction points.
+    public enum ParticleRenderMode { Opacity, Color }
+
+    // Behaviour variants, chosen in the Design Menu (one at a time). Index 0 is this class's own
+    // behaviour; the others live in their own files (Main2.cs, ...) - add new ones here.
+    public static readonly MainVariant[] Variants = { new MainVariant(), new Main2() };
+    [SerializeField, Tooltip("Index into Main.Variants used at start (0 = Main, 1 = Main2)")]
+    private int variantIndex = 0;
+    public int CurrentVariantIndex => Mathf.Clamp(variantIndex, 0, Variants.Length - 1);
+    public MainVariant CurrentVariant => Variants[CurrentVariantIndex];
+
+    public void SetVariant(int index)
+    {
+        variantIndex = Mathf.Clamp(index, 0, Variants.Length - 1);
+        Debug.Log($"Main variant: {CurrentVariant.Name}");
+        ApplyParticleRenderMode();   // recolour the loaded particles under the new variant
+    }
+
+    // True for a path loaded from the demo's full set (csvFile_Demo_full).
+    // ReferenceEquals: RayPathSet_v2 objects are made with `new`, which Unity's == reports as null.
+    public bool IsFullPath(RayPathSet_v2 path) =>
+        !ReferenceEquals(path, null) && path.SourceFile == csvFile_Demo_full;
+    [SerializeField, Tooltip("How moving rays are drawn at start; toggled from the Design Menu (R)")]
+    private ParticleRenderMode particleRenderMode = ParticleRenderMode.Opacity;
+    public ParticleRenderMode CurrentParticleRenderMode => particleRenderMode;
+
     private GameObject TxObjGrp;
 
     [SerializeField]
@@ -614,9 +645,8 @@ public class Main : MonoBehaviour
             {
                 // Init the initial position of the particle to the first position in the path
                 particle.position = pathPositions[0];
-                // Init this particle color to red
-                particle.startColor = new Color(1, 0, 0, 1f); // Red color
-                ApplyPowerAlpha(ref particle, i, 0f); // starting power
+                // Starting colour/opacity for the current render mode (starting power)
+                ApplyPowerAppearance(ref particle, i, 0f);
 
                 // Init particle size to raySize to make sure the particle is visible
                 particle.startSize = this.raySize;
@@ -697,11 +727,12 @@ public class Main : MonoBehaviour
             Debug.Log($"Particle opacity scale: {powerScaleMax_dBm} dBm (1) to {powerScaleMin_dBm} dBm (0)");
     }
 
-    // Opacity (1..0) of ray i after it has travelled distanceTraveled along its path, or -1 when
+    // Position of ray i on the power scale (1 = strongest start, 0 = weakest received) after it has
+    // travelled distanceTraveled along its path - its opacity in Opacity mode - or -1 when
     // the ray has no per-point powers. The power steps at each interaction point: on the segment
     // from point k to point k+1 the ray shows power k, and it switches to power k+1 as soon as it
     // reaches point k+1.
-    private float GetPowerAlpha(int i, float distanceTraveled)
+    private float GetPowerFraction(int i, float distanceTraveled)
     {
         if (!hasPowerScale || pathPointDistances == null || i >= pathPointDistances.Length) return -1f;
 
@@ -717,15 +748,67 @@ public class Main : MonoBehaviour
         return Mathf.Clamp01((powers[k] - powerScaleMin_dBm) / range);
     }
 
-    // Sets the particle's opacity from its power, keeping its colour.
-    private void ApplyPowerAlpha(ref ParticleSystem.Particle particle, int i, float distanceTraveled)
-    {
-        float alpha = GetPowerAlpha(i, distanceTraveled);
-        if (alpha < 0f) return;
+    // ---- Particle render modes ---------------------------------------------------------------
 
-        Color32 c = particle.startColor;
-        c.a = (byte)Mathf.RoundToInt(alpha * 255f);
-        particle.startColor = c;
+    public void ToggleParticleRenderMode() =>
+        SetParticleRenderMode(particleRenderMode == ParticleRenderMode.Opacity
+            ? ParticleRenderMode.Color
+            : ParticleRenderMode.Opacity);
+
+    public void SetParticleRenderMode(ParticleRenderMode mode)
+    {
+        particleRenderMode = mode;
+        ApplyParticleRenderMode();
+    }
+
+    // Recolours every particle in place for the current mode, so a toggle shows immediately -
+    // paused or playing - without restarting the animation. Both modes use the same material
+    // (NewParticleMat); the particle colour it multiplies by is what changes.
+    private void ApplyParticleRenderMode()
+    {
+        if (particleSystem1 == null || particles == null || particles.Length == 0) return;
+
+        for (int i = 0; i < particles.Length; i++)
+        {
+            float distance = (pathDistanceTraveled != null && i < pathDistanceTraveled.Length) ? pathDistanceTraveled[i] : 0f;
+            ApplyPowerAppearance(ref particles[i], i, distance);
+        }
+        particleSystem1.SetParticles(particles, particles.Length);
+    }
+
+    // Colour/opacity of particle i for its power at distanceTraveled, in the current mode.
+    // The colour comes from the mode (viz_color, or the palette in Color mode - its stored alpha of
+    // 0.05 is ignored); the opacity comes from the current variant.
+    private void ApplyPowerAppearance(ref ParticleSystem.Particle particle, int i, float distanceTraveled)
+    {
+        Color color =
+            particleRenderMode == ParticleRenderMode.Color && colorHelper != null
+                ? colorHelper.GetPaletteColor(GetRayColorIndex(i, distanceTraveled))
+                : (Color)viz_color;
+
+        RayPathSet_v2 path = i < loadedRaysPath.Count ? loadedRaysPath[i] : null;
+        float fraction = GetPowerFraction(i, distanceTraveled);
+        color.a = Mathf.Clamp01(CurrentVariant.GetParticleAlpha(this, path, fraction, particleRenderMode));
+
+        particle.startColor = color;
+    }
+
+    // Palette index for ray i (Color mode): the same stepped power scale as Opacity mode, mapped onto the
+    // palette (COLOR_IDX_MAX = red = strongest start, COLOR_IDX_MIN = blue = weakest received).
+    // Datasets in the old CSV layout have no per-point powers and fall back to the original
+    // continuous colouring along the path.
+    private int GetRayColorIndex(int i, float distanceTraveled)
+    {
+        float fraction = GetPowerFraction(i, distanceTraveled);
+        if (fraction >= 0f)
+            return Mathf.Clamp(Mathf.RoundToInt(fraction * (COLOR_IDX_MAX - COLOR_IDX_MIN) + COLOR_IDX_MIN),
+                               COLOR_IDX_MIN, COLOR_IDX_MAX);
+
+        // Path lengths are computed after the particles are first seeded; until then, start colour.
+        if (pathTotalLengths == null || i >= pathTotalLengths.Length || i >= loadedRaysPath.Count)
+            return COLOR_IDX_MAX;
+
+        return GetColorIndexFromPower_dBm(GetPowerValOfRay_dBm(i, distanceTraveled), loadedRaysPath[i].PowerNum);
     }
 
 
@@ -3026,8 +3109,8 @@ public class Main : MonoBehaviour
                     pathDistanceTraveled[i] = previousDistance + currentSegmentProgress;
                 }
 
-                // Opacity from the power at the particle's current segment (new CSV layout).
-                ApplyPowerAlpha(ref particle, i, pathDistanceTraveled[i]);
+                // Opacity (or palette colour) from the power at the particle's current segment.
+                ApplyPowerAppearance(ref particle, i, pathDistanceTraveled[i]);
 
                 // Calculate power value based on distance traveled
                 float powerVal = GetPowerValOfRay_dBm(i, pathDistanceTraveled[i]);
@@ -3262,7 +3345,12 @@ public class Main : MonoBehaviour
 
         loadedRaysPath.Clear();
         for (int f = 0; f < pathFiles.Length; f++)
+        {
+            int before = loadedRaysPath.Count;
             GetData(pathFiles[f], false, append: true);
+            for (int k = before; k < loadedRaysPath.Count; k++)
+                loadedRaysPath[k].SourceFile = pathFiles[f];
+        }
         GetData(heatmapFileName, true);
 
 
@@ -3286,10 +3374,11 @@ public class Main : MonoBehaviour
         InitializePathDistances();
 
         for (int i = 0; i < this.particles.Length; i++) {
-            this.particles[i].startColor = this.viz_color;
-            this.particles[i].color = this.viz_color;
-            ApplyPowerAlpha(ref this.particles[i], i, 0f); // starting power
+            ApplyPowerAppearance(ref this.particles[i], i, 0f); // starting power, current render mode
         }
+
+        // Material and colours for the current render mode (Opacity / Color).
+        ApplyParticleRenderMode();
 
         if (heatmapWasShown) MakeHeatmap();
         if (raysWereShown) MarkPathLine_MultiPaths();

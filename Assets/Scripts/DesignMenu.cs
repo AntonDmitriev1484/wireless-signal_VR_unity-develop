@@ -6,7 +6,10 @@
  *    - Filtered paths  (csvFile_Demo,      e.g. demo_filtered)
  *  Both can be on at once; Main merges them into one animation. The filtered set's single
  *  receiver is shown regardless (see Main.SetDemoPaths).
- *  Also toggles the live intersection marks (off by default) and the highlight rings (on by default).
+ *  Also toggles the live intersection marks (off by default), the highlight rings (on by default),
+ *  and how moving rays are drawn: Opacity (particles fade with power) or Color (fully opaque,
+ *  coloured from the palette). Both use NewParticleMat.
+ *  Below those, a checklist of Main's behaviour variants (Main, Main2, ...): exactly one is selected.
  *
  *  Built entirely at runtime, so it needs nothing in the scene. Like MenuManager's menus, it is
  *  used with the cursor locked: look at an option (centre of view) and left-click.
@@ -40,10 +43,16 @@ public class DesignMenu : MonoBehaviour
     private Button filteredButton;
     private Button marksButton;
     private Button highlightsButton;
+    private Button renderModeButton;
     private TextMeshProUGUI fullLabel;
     private TextMeshProUGUI filteredLabel;
     private TextMeshProUGUI marksLabel;
     private TextMeshProUGUI highlightsLabel;
+    private TextMeshProUGUI renderModeLabel;
+    private TextMeshProUGUI[] variantLabels;
+
+    private const float ROW_HEIGHT = 70f;      // button rows, top to bottom
+    private const float PANEL_WIDTH = 420f;
 
     private Button hoveredButton;
     private readonly List<RaycastResult> hits = new List<RaycastResult>();
@@ -152,6 +161,15 @@ public class DesignMenu : MonoBehaviour
         SetLabel(filteredLabel, "Filtered paths", main.FilteredPathsVisible);
         SetLabel(marksLabel, "Intersection marks", main.IntersectionMarksVisible);
         SetLabel(highlightsLabel, "Highlights", main.HighlightsVisible);
+        renderModeLabel.text = $"Power shown as: <b>{main.CurrentParticleRenderMode}</b>";
+
+        for (int v = 0; v < variantLabels.Length; v++)
+        {
+            bool selected = v == main.CurrentVariantIndex;
+            string box = selected ? $"<color=#{ColorUtility.ToHtmlStringRGB(ON_COLOR)}><b>[x]</b></color>" : "[  ]";
+            MainVariant variant = Main.Variants[v];
+            variantLabels[v].text = $"{box} <b>{variant.Name}</b>  <size=70%>{variant.Description}</size>";
+        }
     }
 
     private static void SetLabel(TextMeshProUGUI label, string name, bool on)
@@ -174,29 +192,59 @@ public class DesignMenu : MonoBehaviour
         canvas.sortingOrder = 100;
         raycaster = canvasObj.AddComponent<GraphicRaycaster>();
 
+        int variantCount = Main.Variants.Length;
+        // title + 5 toggles + "Variant" heading + one row per variant + footer
+        float height = 70f + 5 * ROW_HEIGHT + 45f + variantCount * ROW_HEIGHT + 50f;
+
         RectTransform root = (RectTransform)canvasObj.transform;
-        root.sizeDelta = new Vector2(420f, 390f);
+        root.sizeDelta = new Vector2(PANEL_WIDTH, height);
         root.localScale = Vector3.one * PIXELS_TO_METRES;
 
         Image background = canvasObj.AddComponent<Image>();
         background.color = PANEL_COLOR;
         background.raycastTarget = false;
 
-        AddText(root, "Design Menu", 34f, new Vector2(0f, 155f), new Vector2(400f, 50f), FontStyles.Bold);
+        // Rows are laid out from the top edge down (y is the row centre, relative to the panel centre).
+        float y = height * 0.5f - 35f;
+        AddText(root, "Design Menu", 34f, new Vector2(0f, y), new Vector2(400f, 50f), FontStyles.Bold);
+        y -= 70f;
 
-        fullButton = AddButton(root, new Vector2(0f, 85f), out fullLabel);
+        fullButton = AddButton(root, new Vector2(0f, y), out fullLabel);
         fullButton.onClick.AddListener(() => { main.ToggleFullPaths(); RefreshLabels(); });
+        y -= ROW_HEIGHT;
 
-        filteredButton = AddButton(root, new Vector2(0f, 15f), out filteredLabel);
+        filteredButton = AddButton(root, new Vector2(0f, y), out filteredLabel);
         filteredButton.onClick.AddListener(() => { main.ToggleFilteredPaths(); RefreshLabels(); });
+        y -= ROW_HEIGHT;
 
-        marksButton = AddButton(root, new Vector2(0f, -55f), out marksLabel);
+        marksButton = AddButton(root, new Vector2(0f, y), out marksLabel);
         marksButton.onClick.AddListener(() => { main.ToggleLiveMarksVisibility(); RefreshLabels(); });
+        y -= ROW_HEIGHT;
 
-        highlightsButton = AddButton(root, new Vector2(0f, -125f), out highlightsLabel);
+        highlightsButton = AddButton(root, new Vector2(0f, y), out highlightsLabel);
         highlightsButton.onClick.AddListener(() => { main.ToggleHighlights(); RefreshLabels(); });
+        y -= ROW_HEIGHT;
 
-        AddText(root, "Look at an option and click.  R to close.", 18f, new Vector2(0f, -175f),
+        renderModeButton = AddButton(root, new Vector2(0f, y), out renderModeLabel);
+        renderModeButton.onClick.AddListener(() => { main.ToggleParticleRenderMode(); RefreshLabels(); });
+        y -= ROW_HEIGHT - 10f;
+
+        // Variant checklist: selecting one deselects the others.
+        AddText(root, "Variant", 24f, new Vector2(0f, y), new Vector2(400f, 35f), FontStyles.Bold);
+        y -= 55f;
+
+        variantLabels = new TextMeshProUGUI[variantCount];
+        for (int v = 0; v < variantCount; v++)
+        {
+            int index = v;   // captured per button
+            Button variantButton = AddButton(root, new Vector2(0f, y), out variantLabels[v]);
+            variantLabels[v].alignment = TextAlignmentOptions.MidlineLeft;
+            variantLabels[v].margin = new Vector4(16f, 0f, 8f, 0f);
+            variantButton.onClick.AddListener(() => { main.SetVariant(index); RefreshLabels(); });
+            y -= ROW_HEIGHT;
+        }
+
+        AddText(root, "Look at an option and click.  R to close.", 18f, new Vector2(0f, y + 20f),
             new Vector2(400f, 30f), FontStyles.Italic);
     }
 

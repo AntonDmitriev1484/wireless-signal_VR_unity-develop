@@ -1,0 +1,32 @@
+/*
+ *  Behaviour variants of Main, selected one at a time from the Design Menu (R).
+ *
+ *  A variant is not a separate component: Main stays the single MonoBehaviour that the scene's
+ *  buttons and the task managers are wired to, and asks its current variant (Main.CurrentVariant)
+ *  at the points where variants differ. Switching variant applies immediately, without restarting
+ *  the animation or the session.
+ *
+ *  MainVariant itself is Main's own behaviour, listed as "Main". To add a variant, subclass it in
+ *  its own file (Main2.cs, Main3.cs, ...), override what differs, and add it to Main.Variants.
+ */
+
+using UnityEngine;
+
+public class MainVariant
+{
+    // Shown in the Design Menu's variant checklist.
+    public virtual string Name => "Main";
+    public virtual string Description => "one opacity scale for all paths";
+
+    // Opacity (0..1) of the moving particle on `path`.
+    //   powerFraction: where the particle's current power sits on the loaded paths' power scale -
+    //                  1 = strongest starting power, 0 = weakest received power - or -1 when the
+    //                  path has no per-point powers (old CSV layout).
+    //   mode:          Opacity - power is shown by opacity; Color - power is shown by palette colour.
+    public virtual float GetParticleAlpha(Main main, RayPathSet_v2 path, float powerFraction,
+        Main.ParticleRenderMode mode)
+    {
+        if (mode == Main.ParticleRenderMode.Color) return 1f;
+        return powerFraction < 0f ? 1f : powerFraction;
+    }
+}
