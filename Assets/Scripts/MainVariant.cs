@@ -29,4 +29,11 @@ public class MainVariant
         if (mode == Main.ParticleRenderMode.Color) return 1f;
         return powerFraction < 0f ? 1f : powerFraction;
     }
+
+    // Called every frame by Main.Update, after the particles have moved (or not, while paused),
+    // for the selected variant only. For variants that draw extra things alongside the animation.
+    public virtual void OnUpdate(Main main) { }
+
+    // Called when the Design Menu switches away from this variant: remove anything it drew.
+    public virtual void OnDeactivated(Main main) { }
 }

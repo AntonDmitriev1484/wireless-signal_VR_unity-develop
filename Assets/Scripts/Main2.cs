@@ -3,10 +3,10 @@
  *  at separate opacities, so the filtered paths stand out against the faint full set.
  *
  *    Opacity mode - two opacity ranges over the same power scale:
- *      full paths:      0.1 (strongest) -> 0 (weakest)
+ *      full paths:      0.05 (strongest) -> 0 (weakest)
  *      filtered paths:  1   (strongest) -> 0 (weakest)
  *    Color mode - the same palette colour scale for both sets, at fixed opacities:
- *      full paths:      0.1
+ *      full paths:      0.05
  *      filtered paths:  1
  *
  *  "Full" means loaded from Main's csvFile_Demo_full; every other path (filtered, lessons) is
@@ -15,11 +15,11 @@
 
 public class Main2 : MainVariant
 {
-    public const float FULL_PATHS_MAX_OPACITY = 0.1f;
+    public const float FULL_PATHS_MAX_OPACITY = 0.05f;
     public const float FILTERED_PATHS_MAX_OPACITY = 1f;
 
     public override string Name => "Main2";
-    public override string Description => "full paths at 0.1, filtered at 1";
+    public override string Description => "full paths at 0.05, filtered at 1";
 
     public override float GetParticleAlpha(Main main, RayPathSet_v2 path, float powerFraction,
         Main.ParticleRenderMode mode)

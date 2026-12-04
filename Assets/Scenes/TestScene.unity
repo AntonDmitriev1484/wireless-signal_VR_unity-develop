@@ -184,6 +184,9 @@ MonoBehaviour:
   selectItem: {fileID: -2599918310532712011, guid: 53a6c8961b71cfa4f9ad9953bf6ca6d0, type: 3}
   raycastDistance: 100
   backdropMaterial: {fileID: 0}
+  powerBarName: PanelHeatmap
+  powerBarScreenHeight: 320
+  powerBarMargin: {x: 24, y: 24}
 --- !u!223 &8675745
 Canvas:
   m_ObjectHideFlags: 0
@@ -2755,7 +2758,7 @@ MonoBehaviour:
   m_OnCullStateChanged:
     m_PersistentCalls:
       m_Calls: []
-  m_text: "Heatmap\nSignal \nStrength"
+  m_text: "Signal \nStrength"
   m_isRightToLeft: 0
   m_fontAsset: {fileID: 11400000, guid: 8f586378b4e144a9851e7b34d9b748ee, type: 2}
   m_sharedMaterial: {fileID: 2180264, guid: 8f586378b4e144a9851e7b34d9b748ee, type: 2}
@@ -19005,6 +19008,8 @@ MonoBehaviour:
   datasetsWithoutRxMarkers:
   - demo_full
   - demo_power_loss
+  variantIndex: 0
+  particleRenderMode: 0
   tv_obj: {fileID: 1673545684}
   viz_color:
     serializedVersion: 2
@@ -19029,6 +19034,7 @@ MonoBehaviour:
   PathPositionsIdx: 0
   TotalPowerNum: 0
   PathPowers_dBm: []
+  SourceFile: 
 --- !u!114 &1590460120
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -19718,6 +19724,7 @@ MonoBehaviour:
   PathPositionsIdx: 0
   TotalPowerNum: 0
   PathPowers_dBm: []
+  SourceFile: 
 --- !u!4 &1709896814
 Transform:
   m_ObjectHideFlags: 0

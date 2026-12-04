@@ -218,15 +218,17 @@ public class Main : MonoBehaviour
 
     // Behaviour variants, chosen in the Design Menu (one at a time). Index 0 is this class's own
     // behaviour; the others live in their own files (Main2.cs, ...) - add new ones here.
-    public static readonly MainVariant[] Variants = { new MainVariant(), new Main2() };
-    [SerializeField, Tooltip("Index into Main.Variants used at start (0 = Main, 1 = Main2)")]
+    public static readonly MainVariant[] Variants = { new MainVariant(), new Main2(), new Main3() };
+    [SerializeField, Tooltip("Index into Main.Variants used at start (0 = Main, 1 = Main2, 2 = Main3)")]
     private int variantIndex = 0;
     public int CurrentVariantIndex => Mathf.Clamp(variantIndex, 0, Variants.Length - 1);
     public MainVariant CurrentVariant => Variants[CurrentVariantIndex];
 
     public void SetVariant(int index)
     {
-        variantIndex = Mathf.Clamp(index, 0, Variants.Length - 1);
+        int next = Mathf.Clamp(index, 0, Variants.Length - 1);
+        if (next != CurrentVariantIndex) CurrentVariant.OnDeactivated(this);   // let it clean up
+        variantIndex = next;
         Debug.Log($"Main variant: {CurrentVariant.Name}");
         ApplyParticleRenderMode();   // recolour the loaded particles under the new variant
     }
@@ -235,6 +237,36 @@ public class Main : MonoBehaviour
     // ReferenceEquals: RayPathSet_v2 objects are made with `new`, which Unity's == reports as null.
     public bool IsFullPath(RayPathSet_v2 path) =>
         !ReferenceEquals(path, null) && path.SourceFile == csvFile_Demo_full;
+
+    // ---- Read-only view of the main animation, for variants -----------------------------------
+
+    // Changes on every dataset load, so a variant can tell its per-path state is stale.
+    public int DataSetVersion { get; private set; }
+
+    // Number of animated rays (particles) in the loaded dataset.
+    public int RayCount => particles != null ? Mathf.Min(particles.Length, loadedRaysPath.Count) : 0;
+
+    public RayPathSet_v2 GetRayPath(int i) => loadedRaysPath[i];
+
+    // Where ray i's particle is now, and its current colour (including opacity).
+    public Vector3 GetParticlePosition(int i) => particles[i].position;
+    public Color GetParticleColor(int i) => particles[i].startColor;
+
+    // True once ray i's particle has reached its receiver.
+    public bool IsRayComplete(int i) =>
+        completed_particles != null && i < completed_particles.Length && completed_particles[i];
+
+    // Colour (including opacity) ray i has at its final power - the power received at the end
+    // of its path - under the current render mode and variant.
+    public Color GetRayFinalColor(int i)
+    {
+        ParticleSystem.Particle p = particles[i];
+        float end = (pathTotalLengths != null && i < pathTotalLengths.Length) ? pathTotalLengths[i] : float.MaxValue;
+        ApplyPowerAppearance(ref p, i, end);
+        return p.startColor;
+    }
+
+    public float RayLineWidth => RAY_WIDTH;
     [SerializeField, Tooltip("How moving rays are drawn at start; toggled from the Design Menu (R)")]
     private ParticleRenderMode particleRenderMode = ParticleRenderMode.Opacity;
     public ParticleRenderMode CurrentParticleRenderMode => particleRenderMode;
@@ -2861,7 +2893,9 @@ public class Main : MonoBehaviour
     // Update is called once per frame
     void Update()
     {
+        HandlePlayHotkey();
         UpdateParticles();
+        CurrentVariant.OnUpdate(this);
 
         if (highlightingAwaited) ApplyAwaitedHighlight();
 
@@ -3243,6 +3277,41 @@ public class Main : MonoBehaviour
         }
     }
 
+    // T: play the rays. Pressing T again while they are still moving restarts them (and they keep
+    // playing). Goes through RayPlayPause()/Restart(), so it behaves exactly like the Play and
+    // Restart buttons: it drives the temporary animations when any are alive, and it satisfies a
+    // demo step that is waiting for Play.
+    private void HandlePlayHotkey()
+    {
+        // Fully qualified: a `using UnityEngine.InputSystem` here would clash with UIElements types.
+        UnityEngine.InputSystem.Keyboard keyboard = UnityEngine.InputSystem.Keyboard.current;
+        if (keyboard == null || !keyboard.tKey.wasPressedThisFrame) return;
+
+        bool stillMoving;
+        bool finished;
+        if (MoveTempParticles.AnyActive)
+        {
+            List<MoveTempParticles> temps = MoveTempParticles.ActiveInstances();
+            stillMoving = temps.Exists(t => t.IsPlaying && !t.IsComplete);
+            finished = temps.TrueForAll(t => t.IsComplete);
+        }
+        else
+        {
+            finished = AllRaysCompleted();
+            stillMoving = !isRayMovementPaused && !finished;
+        }
+
+        if (stillMoving)
+        {
+            Restart();   // keeps playing: Restart resumes whatever was playing
+            return;
+        }
+
+        // Not moving: either paused part-way (resume) or finished (start over, then play).
+        if (finished) Restart();
+        if (!IsAnyAnimationPlaying) RayPlayPause();
+    }
+
     private bool AllRaysCompleted()
     {
         if (completed_particles == null || completed_particles.Length == 0) return false;
@@ -3335,6 +3404,7 @@ public class Main : MonoBehaviour
 
         Debug.Log($"SetCurrentDataSet({label})");
         currentDataSetName = label;
+        DataSetVersion++;
         markerPathsOverride = markerPaths;
 
         ClearPathLine_MultiPaths();
