@@ -14,7 +14,7 @@ public class ObjectHighlighter : MonoBehaviour
 
     // Highlights are only drawn while this is true. Callers keep setting and clearing highlights
     // as usual either way, so turning it back on shows whatever is currently highlighted.
-    private bool showHighlights = true;
+    private bool showHighlights = false;
     public bool ShowHighlights
     {
         get => showHighlights;
