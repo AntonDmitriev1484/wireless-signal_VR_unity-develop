@@ -12,6 +12,19 @@ public class ObjectHighlighter : MonoBehaviour
 
     private Dictionary<GameObject, Image> highlights = new();
 
+    // Highlights are only drawn while this is true. Callers keep setting and clearing highlights
+    // as usual either way, so turning it back on shows whatever is currently highlighted.
+    private bool showHighlights = true;
+    public bool ShowHighlights
+    {
+        get => showHighlights;
+        set
+        {
+            showHighlights = value;
+            if (highlightCanvas != null) highlightCanvas.enabled = value;
+        }
+    }
+
     public void Initialize(
         Camera camera,
         Sprite circleSprite,
@@ -26,6 +39,7 @@ public class ObjectHighlighter : MonoBehaviour
 
     private void LateUpdate()
     {
+        if (!showHighlights) return;
         UpdateHighlights();
     }
 
@@ -47,6 +61,8 @@ public class ObjectHighlighter : MonoBehaviour
             CanvasScaler.ScaleMode.ScaleWithScreenSize;
 
         canvasObject.AddComponent<GraphicRaycaster>();
+
+        highlightCanvas.enabled = showHighlights;
     }
 
     public void SetHighlighted(

@@ -195,6 +195,19 @@ public class Main : MonoBehaviour
     [SerializeField, Tooltip("CSV names (no .csv) for which no receiver prefabs are spawned")]
     private string[] datasetsWithoutRxMarkers = { "demo_full", "demo_power_loss" };
     private string currentDataSetName;
+
+    // Which demo path sets are in the main animation (toggled from the Design Menu, and set by the
+    // demo's own steps). Both can be on at once: their paths are merged into one animation.
+    private bool showFullPaths;
+    private bool showFilteredPaths;
+    public bool FullPathsVisible => showFullPaths;
+    public bool FilteredPathsVisible => showFilteredPaths;
+
+    // When set, the Tx and Rx markers are placed from these paths instead of loadedRaysPath.
+    // The demo uses the filtered set, so its single receiver is always shown - even when only
+    // the full set (one endpoint per sample point, ~1300 of them) or nothing is being animated.
+    private List<RayPathSet_v2> markerPathsOverride;
+    private List<RayPathSet_v2> MarkerPaths => markerPathsOverride ?? loadedRaysPath;
     private GameObject TxObjGrp;
 
     [SerializeField]
@@ -893,9 +906,9 @@ public class Main : MonoBehaviour
 
     // to read data from a CSV file located in the Resources folder, which works for VR. This took a while. (NEW)
     // filename should not contain extention name
-    void ReadDataFromCSVFile(string filename)
+    void ReadDataFromCSVFile(string filename, bool append = false)
     {
-        loadedRaysPath.Clear();
+        if (!append) loadedRaysPath.Clear();
 
         try
         {
@@ -1295,7 +1308,8 @@ public class Main : MonoBehaviour
         }
 
         // Check if there are any paths loaded first
-        if (loadedRaysPath.Count <= 0 || loadedRaysPath[0].PathPositions.Count <= 0)
+        List<RayPathSet_v2> markerPaths = MarkerPaths;
+        if (markerPaths.Count <= 0 || markerPaths[0].PathPositions.Count <= 0)
             return;
 
 
@@ -1313,7 +1327,7 @@ public class Main : MonoBehaviour
             }
         }
         // Get the position from the first path's first position
-        RayPathSet_v2 rayPathFirst = loadedRaysPath[0];
+        RayPathSet_v2 rayPathFirst = markerPaths[0];
         Vector3 startPosition = rayPathFirst.PathPositions[0];
 
         // Instantiate the TxObj at the start position
@@ -1343,8 +1357,9 @@ public class Main : MonoBehaviour
     // Marks the end points of all ray paths with RxObj instances
     void MarkEndPoints_Rx()
     {
+        List<RayPathSet_v2> rxPaths = MarkerPaths;
 
-        path_idx_to_rx_obj = new GameObject[loadedRaysPath.Count()]; // Maps ray index -> its Rx marker. No longer used for message text (see AddMessageToEndpoint); kept as bookkeeping.
+        path_idx_to_rx_obj = new GameObject[rxPaths.Count]; // Maps marker-path index -> its Rx marker. No longer used for message text (see AddMessageToEndpoint); kept as bookkeeping.
 
         // Check if RxObj is assigned
         if (RxObj == null)
@@ -1354,7 +1369,7 @@ public class Main : MonoBehaviour
         }
 
         // Check if there are any paths loaded
-        if (loadedRaysPath.Count <= 0)
+        if (rxPaths.Count <= 0)
         {
             Debug.LogWarning("No ray paths available to mark end points.");
             return;
@@ -1380,7 +1395,8 @@ public class Main : MonoBehaviour
         rxMarkersByNum.Clear();
 
         // Old markers were cleared above; this dataset gets no new ones.
-        if (currentDataSetName != null && Array.IndexOf(datasetsWithoutRxMarkers, currentDataSetName) >= 0)
+        if (markerPathsOverride == null && currentDataSetName != null &&
+            Array.IndexOf(datasetsWithoutRxMarkers, currentDataSetName) >= 0)
         {
             rx_obj = null;
             Debug.Log($"Skipping Rx markers for dataset '{currentDataSetName}'.");
@@ -1388,9 +1404,9 @@ public class Main : MonoBehaviour
         }
 
         // Iterate through each path to mark its end point
-        for (int i = 0; i < loadedRaysPath.Count; i++)
+        for (int i = 0; i < rxPaths.Count; i++)
         {
-            RayPathSet_v2 rayPath = loadedRaysPath[i];
+            RayPathSet_v2 rayPath = rxPaths[i];
             if (rayPath.PathPositions.Count > 0)
             {
                 // Get the last position in the path (the end point)
@@ -2104,6 +2120,16 @@ public class Main : MonoBehaviour
         ShowHideParticleSystem(particleSystem3, false); // Hide path markers
     }
 
+    // Whether highlight rings are drawn (Design Menu toggle).
+    public bool HighlightsVisible => highlighter == null || highlighter.ShowHighlights;
+    public void ToggleHighlights()
+    {
+        if (highlighter != null) highlighter.ShowHighlights = !highlighter.ShowHighlights;
+    }
+
+    // Whether rays leave live marks at the intersection points they pass (Design Menu toggle).
+    public bool IntersectionMarksVisible => toggleOnOffLiveMarks;
+
     // toggle Enable/Disable rays' live marks
     public void ToggleLiveMarksVisibility()
     {
@@ -2148,7 +2174,7 @@ public class Main : MonoBehaviour
 
     //=====================================================
 
-    void GetData(string fileName, bool for_heatmap)
+    void GetData(string fileName, bool for_heatmap, bool append = false)
     {
 
         //-----------------------------------------
@@ -2171,7 +2197,7 @@ public class Main : MonoBehaviour
             }
             else
             {
-                ReadDataFromCSVFile(fileName);
+                ReadDataFromCSVFile(fileName, append);
             }
             //DisplayLoadedData();
         }
@@ -2698,6 +2724,9 @@ public class Main : MonoBehaviour
                     highlightCircleSprite
                 );
 
+        // Researcher-facing menu (R) for toggling the demo's path sets.
+        gameObject.AddComponent<DesignMenu>().Initialize(this, playerCamera);
+
 
         /*NextButton.SetActive(true);*/
         a1TextObj.SetActive(false);
@@ -2721,7 +2750,9 @@ public class Main : MonoBehaviour
         {
             ShowAllIntersectionMarks();
         }
-        ToggleLiveMarksVisibility();
+        // Live intersection marks start hidden; the Design Menu (R) turns them on.
+        toggleOnOffLiveMarks = false;
+        DisableMarksOnPass();
 
 
         WireAnswerButtons();
@@ -3174,11 +3205,54 @@ public class Main : MonoBehaviour
     // Same, for a dataset whose heatmap file is not named <fileName>_heatmap.
     public void SetCurrentDataSet(string fileName, string heatmapFileName)
     {
+        // Keep the Design Menu's toggles truthful when a demo set is loaded this way.
+        showFullPaths = fileName == csvFile_Demo_full;
+        showFilteredPaths = fileName == csvFile_Demo;
+
+        LoadDataSets(fileName, new[] { fileName }, heatmapFileName, null);
+    }
+
+    // Shows any combination of the demo's two path sets. Enabled sets are merged into the main
+    // animation; the receiver (and transmitter) always come from the filtered set.
+    public void SetDemoPaths(bool full, bool filtered)
+    {
+        showFullPaths = full;
+        showFilteredPaths = filtered;
+
+        List<string> files = new List<string>();
+        if (full) files.Add(csvFile_Demo_full);
+        if (filtered) files.Add(csvFile_Demo);
+
+        List<RayPathSet_v2> markerPaths = LoadPathsSeparately(csvFile_Demo);
+
+        string label = files.Count > 0 ? string.Join("+", files) : "(no demo paths)";
+        LoadDataSets(label, files.ToArray(), csvFile_Demo_heatmap, markerPaths);
+    }
+
+    public void ToggleFullPaths() => SetDemoPaths(!showFullPaths, showFilteredPaths);
+    public void ToggleFilteredPaths() => SetDemoPaths(showFullPaths, !showFilteredPaths);
+
+    // Reads one path file without disturbing loadedRaysPath (the reader always fills that list).
+    private List<RayPathSet_v2> LoadPathsSeparately(string fileName)
+    {
+        List<RayPathSet_v2> current = new List<RayPathSet_v2>(loadedRaysPath);
+        GetData(fileName, false);
+        List<RayPathSet_v2> result = new List<RayPathSet_v2>(loadedRaysPath);
+        loadedRaysPath.Clear();
+        loadedRaysPath.AddRange(current);
+        return result;
+    }
+
+    // Loads pathFiles (merged, in order) plus one heatmap and rebuilds everything that depends on
+    // the loaded paths. markerPaths, if given, places the Tx/Rx markers instead of the loaded paths.
+    private void LoadDataSets(string label, string[] pathFiles, string heatmapFileName, List<RayPathSet_v2> markerPaths)
+    {
         bool heatmapWasShown = heatmap_obj != null;
         bool raysWereShown = ray_objects != null;
 
-        Debug.Log($"SetCurrentDataSet({fileName})");
-        currentDataSetName = fileName;
+        Debug.Log($"SetCurrentDataSet({label})");
+        currentDataSetName = label;
+        markerPathsOverride = markerPaths;
 
         ClearPathLine_MultiPaths();
         highlightedRayPaths.Clear();   // indices point into the outgoing dataset's path list
@@ -3186,7 +3260,9 @@ public class Main : MonoBehaviour
         ClearHeatmap();
         ClearMessageAnchors();  // endpoints belong to the outgoing dataset
 
-        GetData(fileName, false);
+        loadedRaysPath.Clear();
+        for (int f = 0; f < pathFiles.Length; f++)
+            GetData(pathFiles[f], false, append: true);
         GetData(heatmapFileName, true);
 
 
@@ -3315,7 +3391,7 @@ public class Main : MonoBehaviour
             m.SetReceiverModel(ReceiverModel.Antenna);
 
             // SetCurrentDataset calls InitParticle functions, that need to make the message text, so message text must be defined beforehhand
-            m.SetCurrentDataSet(m.csvFile_Demo_full, m.csvFile_Demo_heatmap);
+            m.SetDemoPaths(full: true, filtered: false);
         }
 
         // States already visited, most recent last. Only pushed when Advance actually moves, so
@@ -3341,7 +3417,7 @@ public class Main : MonoBehaviour
 
             // D7 swaps the dense path set for the trimmed one, so anything before it has to have
             // the dense set put back. D7 itself reloads the trimmed set from DoState.
-            if (previous < State.D7) m.SetCurrentDataSet(m.csvFile_Demo_full, m.csvFile_Demo_heatmap);
+            if (previous < State.D7) m.SetDemoPaths(full: true, filtered: false);
 
             state = previous;
             next_state = previous;
@@ -3449,7 +3525,7 @@ public class Main : MonoBehaviour
                     // SetCurrentDataSet tears the old ray lines down and, if the participant left
                     // "Rays" on in D6, rebuilds them from the new paths. Toggling around the swap is
                     // not needed - it only drew the dense set a second time before it was replaced.
-                    m.SetCurrentDataSet(m.csvFile_Demo, m.csvFile_Demo_heatmap);
+                    m.SetDemoPaths(full: false, filtered: true);
 
                     m.WaitPlay();
 
