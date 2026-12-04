@@ -4,7 +4,7 @@
  *  Three sequential MCQ learning tasks, two counterbalanced sets:
  *      phone_optimization -> los_creation -> reflection_creation
  *  Dataset per condition:  <task>_<set>_<option>.csv (+ _heatmap.csv) in Assets/Resources,
- *  loaded through MoveAsParticleTest1_v2.SetCurrentDataSet().
+ *  loaded through Main.SetCurrentDataSet().
  *
  *  FSM:  SetSelect -> [Intro] -> MCQ -> PromptExplanation -> ExplainCorrect -> next task ... -> Complete
  *                                                          -> ExplainWrong  -> same MCQ
@@ -105,9 +105,9 @@ public class Task1Manager : ITaskManager
 
             correctText =
             {
-                { 1,  MoveAsParticleTest1_v2.HighlightSubstrings("Correct! The metal cabinet acts like a mirror: the signal from the router bounces off it, travels through the doorway and reaches the TV. " +
+                { 1,  Main.HighlightSubstrings("Correct! The metal cabinet acts like a mirror: the signal from the router bounces off it, travels through the doorway and reaches the TV. " +
                      "That reflected path is now the strongest one arriving at the TV, which is why the signal improves so much.", new List<string> { "reflected path" }) },
-                { 2, MoveAsParticleTest1_v2.HighlightSubstrings("Correct! The metal cabinet acts like a mirror: the signal from the router bounces off it, travels through the doorway and reaches the TV. " +
+                { 2, Main.HighlightSubstrings("Correct! The metal cabinet acts like a mirror: the signal from the router bounces off it, travels through the doorway and reaches the TV. " +
                      "That reflected path is now the strongest one arriving at the TV, which is why the signal improves so much.", new List<string> { "reflected path" }) }
             },
             wrongText =
@@ -136,7 +136,7 @@ public class Task1Manager : ITaskManager
     private State state;
     private bool pendingRender;     // DoState() only re-renders after a state change
 
-    private readonly MoveAsParticleTest1_v2 m;
+    private readonly Main m;
 
     private int currentSet = 0;     // 1 or 2 once chosen
     private int taskIdx = 0;
@@ -167,7 +167,7 @@ public class Task1Manager : ITaskManager
 
     public bool IsComplete => state == State.Complete;
 
-    public Task1Manager(MoveAsParticleTest1_v2 m)
+    public Task1Manager(Main m)
     {
         this.m = m;
 
@@ -323,8 +323,8 @@ public class Task1Manager : ITaskManager
         if (currentSet > 0)
         {
             m.SetReceiverModel(Task.phoneReceiver
-                ? MoveAsParticleTest1_v2.ReceiverModel.Phone
-                : MoveAsParticleTest1_v2.ReceiverModel.Antenna);
+                ? Main.ReceiverModel.Phone
+                : Main.ReceiverModel.Antenna);
 
             char option = selected >= 0 ? LETTERS[selected] : PreviewOption(Task, currentSet);
             m.SetCurrentDataSet(ConditionName(Task.name, currentSet, option));
@@ -476,7 +476,7 @@ public class Task1Manager : ITaskManager
             case State.ExplainTransmission:
 
                 m.QuestionText.text =
-                    MoveAsParticleTest1_v2.HighlightSubstrings(
+                    Main.HighlightSubstrings(
                     "Some materials like walls, can let signal through, but absorb part of it, and weaken it substantially. " +
                     "This wall absorbs a lot of the signal, and only has a single strong path that passes directly through it.",
                     new List<string> { "single strong path", "directly" }
@@ -556,7 +556,7 @@ public class Task1Manager : ITaskManager
     // Both draw over the correct option's dataset, so call them once that dataset is loaded - the
     // explanation screen after a correct answer. Both work for either set and do nothing on the
     // other two tasks. Highlighted rays are drawn green at 3x the normal thickness
-    // (MoveAsParticleTest1_v2.RAY_HIGHLIGHT_COLOR / RAY_HIGHLIGHT_WIDTH_SCALE), and turn the ray
+    // (Main.RAY_HIGHLIGHT_COLOR / RAY_HIGHLIGHT_WIDTH_SCALE), and turn the ray
     // view on if it is off, since otherwise there is nothing to highlight.
 
     // How far outside the cabinet's mesh an interaction point may sit and still count as a bounce
@@ -680,8 +680,8 @@ public class Task1Manager : ITaskManager
 
         // Choose the receiver prefab before loading: the markers are spawned during the load.
         m.SetReceiverModel(Task.phoneReceiver
-            ? MoveAsParticleTest1_v2.ReceiverModel.Phone
-            : MoveAsParticleTest1_v2.ReceiverModel.Antenna);
+            ? Main.ReceiverModel.Phone
+            : Main.ReceiverModel.Antenna);
 
         // Start each task with the heatmap down. This has to happen BEFORE the load:
         // SetCurrentDataSet snapshots whether the heatmap is showing and re-creates it afterwards,

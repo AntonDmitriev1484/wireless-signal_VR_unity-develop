@@ -16,7 +16,7 @@ using UnityEngine;
 using UnityEngine.UIElements;
 using static UnityEngine.ParticleSystem;
 
-public class MoveAsParticleTest1_v2 : MonoBehaviour
+public class Main : MonoBehaviour
 {
     [SerializeField, Tooltip("Particle System to show rays move on paths")]
     private ParticleSystem particleSystem1;
@@ -30,6 +30,9 @@ public class MoveAsParticleTest1_v2 : MonoBehaviour
     private string csvFile_Demo = "ray_path_data_Test_5cols";
     [SerializeField, Tooltip("a CSV file name without .csv portion to read data from")]
     private string csvFile_Demo_full = "ray_path_data_Test_5cols";
+    // Both demo datasets share one heatmap, which does not follow the <dataset>_heatmap naming.
+    [SerializeField, Tooltip("heatmap CSV (no .csv) used by both demo datasets")]
+    private string csvFile_Demo_heatmap = "demo_heatmap";
     //CSVs
     [SerializeField, Tooltip("a CSV file name without .csv portion to read data from")]
     private string csvFile_T12_1 = "ray_path_data_Test_5cols";
@@ -74,9 +77,6 @@ public class MoveAsParticleTest1_v2 : MonoBehaviour
     [SerializeField] private GameObject T3obj1;
     [SerializeField] private GameObject T3obj2;
     [SerializeField] private GameObject T3obj3;
-
-    [SerializeField] private GameObject RxAreaObj1;
-    [SerializeField] private GameObject RxAreaObj2;
 
     //obj materials
     [SerializeField] private Material mat_obj1;
@@ -189,11 +189,11 @@ public class MoveAsParticleTest1_v2 : MonoBehaviour
 
     private GameObject RxObjGrp; // Group to hold all Rx objects
 
-    // Datasets whose receivers are not drawn. demo_lit_full (and demo_lit_power_loss, the same
+    // Datasets whose receivers are not drawn. demo_full (and demo_power_loss, the same
     // paths in the new CSV layout) ends its paths at ~1300 sample
     // points across the room, so drawing a receiver at each one would fill the room with antennas.
     [SerializeField, Tooltip("CSV names (no .csv) for which no receiver prefabs are spawned")]
-    private string[] datasetsWithoutRxMarkers = { "demo_lit_full", "demo_lit_power_loss" };
+    private string[] datasetsWithoutRxMarkers = { "demo_full", "demo_power_loss" };
     private string currentDataSetName;
     private GameObject TxObjGrp;
 
@@ -240,6 +240,12 @@ public class MoveAsParticleTest1_v2 : MonoBehaviour
         if (numRays <= 0)
         {
             Debug.LogWarning("No rays loaded from the CSV data.");
+            // Empty (not null, and not the previous dataset's) so Play/Pause, Restart and
+            // UpdateParticles all see a dataset with nothing to move.
+            this.particles = new ParticleSystem.Particle[0];
+            this.startTime = new float[0];
+            this.rayPathSegmentProgressTimeOnPause = new float[0];
+            particleSystem1.Clear();
             return;
         }
 
@@ -1573,7 +1579,7 @@ public class MoveAsParticleTest1_v2 : MonoBehaviour
               float power = kvp.Value;
               int rxColorIdx = GetColorIndexFromRx_dBm(power, 0);
               Color rxColor = colorHelper.GetPaletteColor(rxColorIdx);
-              rxColor.a = 0.6f;
+              rxColor.a = 1f; // fully opaque heatmap; fade it with the Opacity slider on M_Heatmap
               position_to_color[pos] = rxColor;
           }
 
@@ -2399,7 +2405,7 @@ public class MoveAsParticleTest1_v2 : MonoBehaviour
             }
         }
 
-        Debug.LogWarning($"MoveAsParticleTest1_v2: no menu button found for {methodName}.");
+        Debug.LogWarning($"Main: no menu button found for {methodName}.");
         return null;
     }
 
@@ -2609,7 +2615,7 @@ public class MoveAsParticleTest1_v2 : MonoBehaviour
 
         if (prefab == null)
         {
-            Debug.LogError($"MoveAsParticleTest1_v2: {model} receiver prefab is not assigned in the Inspector.");
+            Debug.LogError($"Main: {model} receiver prefab is not assigned in the Inspector.");
             return;
         }
 
@@ -2629,7 +2635,7 @@ public class MoveAsParticleTest1_v2 : MonoBehaviour
 
         if (phoneMaterial == null)
         {
-            Debug.LogWarning("MoveAsParticleTest1_v2: phoneMaterial is not assigned; " +
+            Debug.LogWarning("Main: phoneMaterial is not assigned; " +
                              "the phone will render with whatever material the FBX imported.");
             return;
         }
@@ -2655,7 +2661,7 @@ public class MoveAsParticleTest1_v2 : MonoBehaviour
         SetReceiverModel(ReceiverModel.Antenna);
 
         GetData(csvFile_Demo, false);
-        GetData(csvFile_Demo +"_heatmap", true);
+        GetData(csvFile_Demo_heatmap, true);
 
         GameObject highlighterObject =
             new GameObject("ObjectHighlighter");
@@ -2693,8 +2699,6 @@ public class MoveAsParticleTest1_v2 : MonoBehaviour
                 );
 
 
-        RxAreaObj1.SetActive(false);
-        RxAreaObj2.SetActive(false);
         /*NextButton.SetActive(true);*/
         a1TextObj.SetActive(false);
         a2TextObj.SetActive(false);
@@ -3164,6 +3168,12 @@ public class MoveAsParticleTest1_v2 : MonoBehaviour
     // new dataset so the participant can compare options without re-toggling.
     public void SetCurrentDataSet(string fileName)
     {
+        SetCurrentDataSet(fileName, fileName + "_heatmap");
+    }
+
+    // Same, for a dataset whose heatmap file is not named <fileName>_heatmap.
+    public void SetCurrentDataSet(string fileName, string heatmapFileName)
+    {
         bool heatmapWasShown = heatmap_obj != null;
         bool raysWereShown = ray_objects != null;
 
@@ -3177,7 +3187,7 @@ public class MoveAsParticleTest1_v2 : MonoBehaviour
         ClearMessageAnchors();  // endpoints belong to the outgoing dataset
 
         GetData(fileName, false);
-        GetData(fileName + "_heatmap", true);
+        GetData(heatmapFileName, true);
 
 
         MarkStartPoint_Tx();
@@ -3286,7 +3296,7 @@ public class MoveAsParticleTest1_v2 : MonoBehaviour
 
         private State state, next_state;
 
-        MoveAsParticleTest1_v2 m;
+        Main m;
         List<string> highlights;
 
         public bool IsComplete => state == State.END;
@@ -3294,7 +3304,7 @@ public class MoveAsParticleTest1_v2 : MonoBehaviour
         // The demo has no MCQ; answer buttons are hidden during it.
         public void OnAnswerSelected(int answerIdx) { }
 
-        public DemoTaskManager(MoveAsParticleTest1_v2 m)
+        public DemoTaskManager(Main m)
         {
             this.m = m;
             state = State.D1;
@@ -3305,7 +3315,7 @@ public class MoveAsParticleTest1_v2 : MonoBehaviour
             m.SetReceiverModel(ReceiverModel.Antenna);
 
             // SetCurrentDataset calls InitParticle functions, that need to make the message text, so message text must be defined beforehhand
-            m.SetCurrentDataSet(m.csvFile_Demo_full);
+            m.SetCurrentDataSet(m.csvFile_Demo_full, m.csvFile_Demo_heatmap);
         }
 
         // States already visited, most recent last. Only pushed when Advance actually moves, so
@@ -3331,7 +3341,7 @@ public class MoveAsParticleTest1_v2 : MonoBehaviour
 
             // D7 swaps the dense path set for the trimmed one, so anything before it has to have
             // the dense set put back. D7 itself reloads the trimmed set from DoState.
-            if (previous < State.D7) m.SetCurrentDataSet(m.csvFile_Demo_full);
+            if (previous < State.D7) m.SetCurrentDataSet(m.csvFile_Demo_full, m.csvFile_Demo_heatmap);
 
             state = previous;
             next_state = previous;
@@ -3439,7 +3449,7 @@ public class MoveAsParticleTest1_v2 : MonoBehaviour
                     // SetCurrentDataSet tears the old ray lines down and, if the participant left
                     // "Rays" on in D6, rebuilds them from the new paths. Toggling around the swap is
                     // not needed - it only drew the dense set a second time before it was replaced.
-                    m.SetCurrentDataSet(m.csvFile_Demo);
+                    m.SetCurrentDataSet(m.csvFile_Demo, m.csvFile_Demo_heatmap);
 
                     m.WaitPlay();
 

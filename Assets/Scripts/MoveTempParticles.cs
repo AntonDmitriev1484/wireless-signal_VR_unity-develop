@@ -1,10 +1,10 @@
 /*
  *  Temporary, self-contained particle animation over a list of ray paths.
  *
- *  Takes the same data shape as MoveAsParticleTest1_v2.loadedRaysPath (List<RayPathSet_v2>) and
+ *  Takes the same data shape as Main.loadedRaysPath (List<RayPathSet_v2>) and
  *  animates one particle along each path, plus optional static ray lines - all drawn in viz_color.
  *
- *  Differences from the animation loop inside MoveAsParticleTest1_v2:
+ *  Differences from the animation loop inside Main:
  *    - it owns its playback cursor (segmentIdx) instead of writing RayPathSet_v2.PathPositionsIdx,
  *      so it can animate the same path objects without disturbing the main visualisation;
  *    - no intersection marks and no power-based colouring - just movement plus the message text;
@@ -13,7 +13,7 @@
  *    - it clones the main ParticleSystem so material / renderer settings match, and destroys
  *      everything it created when it is stopped.
  *
- *  While at least one instance is alive, MoveAsParticleTest1_v2's Play/Pause, Restart and
+ *  While at least one instance is alive, Main's Play/Pause, Restart and
  *  Toggle Rays buttons drive that instance instead of the main animation (see MoveTempParticles.Current).
  */
 
@@ -70,7 +70,7 @@ public class MoveTempParticles : MonoBehaviour
     }
 
     // Transport controls applied to every live instance, so two phones animating together stay in
-    // sync. Each returns false when nothing is active, letting MoveAsParticleTest1_v2 fall through
+    // sync. Each returns false when nothing is active, letting Main fall through
     // to its own animation.
     public static bool TogglePlayPauseAll()
     {
@@ -148,7 +148,7 @@ public class MoveTempParticles : MonoBehaviour
 
     private LineRenderer[] rayLines;    // static rays, created on demand by ToggleRays()
 
-    // ---- message rendering (mirrors MoveAsParticleTest1_v2) ----
+    // ---- message rendering (mirrors Main) ----
     // Reference distance for the arrival weighting in AddMessageToEndpoint.
     private const float MESSAGE_DISTANCE_REF = 15f;
 
@@ -160,7 +160,7 @@ public class MoveTempParticles : MonoBehaviour
     // The endpoint offset is per-instance so two animations delivering to the same point (e.g. both
     // phones talking to the router) can stack their text instead of overlapping.
     private Vector3 particleTextOffset = new Vector3(0f, 0.1f, 0f);
-    private Vector3 endpointTextOffset = new Vector3(0f, 0.5f, 0f); // Hard coded to mirror MoveAsParticleTest1_v2
+    private Vector3 endpointTextOffset = new Vector3(0f, 0.5f, 0f); // Hard coded to mirror Main
 
     public Vector3 EndpointTextOffset
     {
@@ -202,7 +202,7 @@ public class MoveTempParticles : MonoBehaviour
     // ------------------------------------------------------------------
     // Creation
     // ------------------------------------------------------------------
-    // template: the ParticleSystem to clone (normally MoveAsParticleTest1_v2's particleSystem1),
+    // template: the ParticleSystem to clone (normally Main's particleSystem1),
     // so the temporary particles use the same material and renderer settings.
     public static MoveTempParticles Create(
         List<RayPathSet_v2> paths,
@@ -257,7 +257,7 @@ public class MoveTempParticles : MonoBehaviour
         var emission = ps.emission;
         emission.enabled = false;
 
-        // The template's renderer may be switched off (MoveAsParticleTest1_v2.HideAllMovingRays parks
+        // The template's renderer may be switched off (Main.HideAllMovingRays parks
         // the main animation that way), and Instantiate copies that state. A temporary animation is
         // always meant to be seen, so turn it back on.
         Renderer psRenderer = ps.GetComponent<Renderer>();
@@ -379,7 +379,7 @@ public class MoveTempParticles : MonoBehaviour
     }
 
     // Accumulate the message above the end of a path: repeated arrivals make it brighter and bigger,
-    // the same way MoveAsParticleTest1_v2.addMessageToRx builds the text up on the receiver.
+    // the same way Main.addMessageToRx builds the text up on the receiver.
     // pathDistance: total length of the path this arrival travelled. A ray that took a long way
     // round contributes less to how readable the message becomes.
     private void AddMessageToEndpoint(Vector3 endpoint, float pathDistance)

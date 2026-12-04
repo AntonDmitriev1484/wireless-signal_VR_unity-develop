@@ -148,7 +148,7 @@ public static class CandidateMarkers
     }
 
     // World position of one receiver in a condition's path CSV: the last coordinate of the first
-    // row whose Rx_Number matches. Field layout mirrors MoveAsParticleTest1_v2.LoadDataFromCSVLine.
+    // row whose Rx_Number matches. Field layout mirrors Main.LoadDataFromCSVLine.
     public static bool TryReadRxPosition(string condition, int rxNum, out Vector3 position)
     {
         position = Vector3.zero;

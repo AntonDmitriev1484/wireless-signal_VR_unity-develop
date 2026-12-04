@@ -2,13 +2,13 @@
  *  Test harness for MoveTempParticles. Runs before DemoTaskManager and Task1Manager.
  *
  *  Sequence:
- *    1. load the demo dataset and play the normal Tx -> Rx animation on MoveAsParticleTest1_v2;
+ *    1. load the demo dataset and play the normal Tx -> Rx animation on Main;
  *    2. when every ray has arrived, spawn a MoveTempParticles instance with the reversed paths
  *       in blue and play it, so the message visibly travels Rx -> Tx;
  *    3. Next ends the test and hands over to DemoTaskManager.
  *
  *  While the temporary animation is alive, the menu's Play/Pause, Restart and Rays buttons drive
- *  it instead of the main animation (handled in MoveAsParticleTest1_v2).
+ *  it instead of the main animation (handled in Main).
  */
 
 using System.Collections.Generic;
@@ -18,7 +18,7 @@ public class TaskCommTestManager : ITaskManager
 {
     private enum State { Sending, Replying, Done }
 
-    private readonly MoveAsParticleTest1_v2 m;
+    private readonly Main m;
 
     private State state = State.Sending;
     private bool complete;
@@ -27,7 +27,7 @@ public class TaskCommTestManager : ITaskManager
 
     public bool IsComplete => complete;
 
-    public TaskCommTestManager(MoveAsParticleTest1_v2 m)
+    public TaskCommTestManager(Main m)
     {
         this.m = m;
 

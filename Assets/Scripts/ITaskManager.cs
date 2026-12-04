@@ -1,6 +1,6 @@
 /*
  *  Common interface for the Next-button driven task managers (DemoTaskManager, Task1Manager, ...).
- *  MoveAsParticleTest1_v2 holds the current manager and forwards UI button presses to it,
+ *  Main holds the current manager and forwards UI button presses to it,
  *  so swapping between managers needs no special-case logic.
  */
 public interface ITaskManager

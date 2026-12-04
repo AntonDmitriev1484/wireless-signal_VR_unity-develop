@@ -73,7 +73,7 @@ public class Task2Manager : ITaskManager
         Complete
     }
 
-    private readonly MoveAsParticleTest1_v2 m;
+    private readonly Main m;
 
     private State state = State.T1_Start;
     private bool pendingRender = true;
@@ -103,7 +103,7 @@ public class Task2Manager : ITaskManager
 
     public bool IsComplete => complete;
 
-    public Task2Manager(MoveAsParticleTest1_v2 m)
+    public Task2Manager(Main m)
     {
         this.m = m;
 
@@ -121,7 +121,7 @@ public class Task2Manager : ITaskManager
 
         // Every receiver in Lesson 2 is a phone. Set before SetCurrentDataSet: the Rx markers are
         // spawned during the load.
-        m.SetReceiverModel(MoveAsParticleTest1_v2.ReceiverModel.Phone);
+        m.SetReceiverModel(Main.ReceiverModel.Phone);
 
         // SetMessage must precede SetCurrentDataSet: the particle text objects are built during
         // particle initialisation.
@@ -359,7 +359,7 @@ public class Task2Manager : ITaskManager
                 break;
 
             case State.T1_Texting:
-                SetText(MoveAsParticleTest1_v2.HighlightSubstrings(
+                SetText(Main.HighlightSubstrings(
                             "When you're texting your friend over the internet, your phone sends and receives signals from the router!",
                             new List<string> { "friend", "internet", "router" },
                             COLOR_FRIEND));
@@ -392,7 +392,7 @@ public class Task2Manager : ITaskManager
             case State.T2_SameRoom:
 
                 // "friend" is tinted to match the green their signal is drawn in.
-                SetText(MoveAsParticleTest1_v2.HighlightSubstrings(
+                SetText(Main.HighlightSubstrings(
                     "What happens when you and your friend are both texting while in the same room?",
                     new List<string> { "friend" },
                     COLOR_FRIEND));
@@ -407,7 +407,7 @@ public class Task2Manager : ITaskManager
 
             case State.T2_BothTransmit:
                 
-                SetText(MoveAsParticleTest1_v2.HighlightSubstrings(
+                SetText(Main.HighlightSubstrings(
                     "What if both your phones transmit at the same time?" +
                     "\n\nYou send \"Hello\", your friend sends \"Goodbye\"",
                     new List<string> { "friend" },
