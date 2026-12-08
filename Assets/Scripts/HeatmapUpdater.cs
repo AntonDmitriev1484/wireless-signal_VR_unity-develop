@@ -47,13 +47,19 @@ public class HeatmapUpdater : MonoBehaviour
         int width = xCoords.Length;
         int height = zCoords.Length;
 
-        // Create texture.
-        heatmapTexture = new Texture2D(
-            width,
-            height,
-            TextureFormat.RGBA32,
-            false
-        );
+        // Create the texture, or reuse it when the grid size is unchanged (Main4 re-uploads it
+        // every time a path arrives; allocating a new one each time would leak them).
+        if (heatmapTexture == null || heatmapTexture.width != width || heatmapTexture.height != height)
+        {
+            if (heatmapTexture != null) Destroy(heatmapTexture);
+
+            heatmapTexture = new Texture2D(
+                width,
+                height,
+                TextureFormat.RGBA32,
+                false
+            );
+        }
 
         heatmapTexture.wrapMode = TextureWrapMode.Clamp;
         heatmapTexture.filterMode = FilterMode.Bilinear;

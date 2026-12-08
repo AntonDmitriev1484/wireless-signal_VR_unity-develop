@@ -36,4 +36,11 @@ public class MainVariant
 
     // Called when the Design Menu switches away from this variant: remove anything it drew.
     public virtual void OnDeactivated(Main main) { }
+
+    // Receiver position -> power (dBm) to draw on the heatmap, or null for the static heatmap
+    // (each receiver's final RSS_dBm). Asked whenever the heatmap is (re)built.
+    public virtual System.Collections.Generic.Dictionary<Vector3, float> GetHeatmapPowers(Main main) => null;
+
+    // Called when the rays are restarted (Restart button or T), before they reset.
+    public virtual void OnRestart(Main main) { }
 }

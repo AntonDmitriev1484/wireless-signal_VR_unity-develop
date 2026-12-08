@@ -218,8 +218,8 @@ public class Main : MonoBehaviour
 
     // Behaviour variants, chosen in the Design Menu (one at a time). Index 0 is this class's own
     // behaviour; the others live in their own files (Main2.cs, ...) - add new ones here.
-    public static readonly MainVariant[] Variants = { new MainVariant(), new Main2(), new Main3() };
-    [SerializeField, Tooltip("Index into Main.Variants used at start (0 = Main, 1 = Main2, 2 = Main3)")]
+    public static readonly MainVariant[] Variants = { new MainVariant(), new Main2(), new Main3(), new Main4(), new Main5() };
+    [SerializeField, Tooltip("Index into Main.Variants used at start (0 = Main, 1 = Main2, 2 = Main3, 3 = Main4, 4 = Main5)")]
     private int variantIndex = 0;
     public int CurrentVariantIndex => Mathf.Clamp(variantIndex, 0, Variants.Length - 1);
     public MainVariant CurrentVariant => Variants[CurrentVariantIndex];
@@ -231,6 +231,13 @@ public class Main : MonoBehaviour
         variantIndex = next;
         Debug.Log($"Main variant: {CurrentVariant.Name}");
         ApplyParticleRenderMode();   // recolour the loaded particles under the new variant
+
+        // A visible heatmap is redrawn the way the new variant shows it (static or animated).
+        if (heatmap_obj != null)
+        {
+            ClearHeatmap();
+            MakeHeatmap();
+        }
     }
 
     // True for a path loaded from the demo's full set (csvFile_Demo_full).
@@ -1259,26 +1266,83 @@ public class Main : MonoBehaviour
 
             bool powerArrayLayout = lines.Length > 0 && IsPowerArrayLayout(lines[0]);
 
+            // Old layout: read by column name, so extra columns (e.g. RSS_dBm_path_arrival) are fine.
+            Dictionary<string, int> columns = null;
+            if (!powerArrayLayout && lines.Length > 0)
+            {
+                columns = new Dictionary<string, int>();
+                List<string> header = SplitCsvLine(lines[0]);
+                for (int c = 0; c < header.Count; c++) columns[header[c].Trim()] = c;
+            }
+
             // To skip the header line, start processing from the second line (index 1) 
             for (int i = 1; i < lines.Length; i++)
             {
-                if (powerArrayLayout)
-                {
-                    RayPathSet_v2 rayPath = ParsePowerArrayLine(lines[i]);
-                    // ReferenceEquals, not != : RayPathSet_v2 is a MonoBehaviour made with `new`, and
-                    // Unity's == treats such objects as null even though they are usable.
-                    if (!ReferenceEquals(rayPath, null)) loadedHeatmapPath.Add(rayPath);
-                }
-                else
-                {
-                    LoadDataFromCSVLine_Heatmap(lines[i]); // Pass each data line to the processing method
-                }
+                RayPathSet_v2 rayPath = powerArrayLayout
+                    ? ParsePowerArrayLine(lines[i])
+                    : ParseHeatmapLine(lines[i], columns);
+
+                // ReferenceEquals, not != : RayPathSet_v2 is a MonoBehaviour made with `new`, and
+                // Unity's == treats such objects as null even though they are usable.
+                if (!ReferenceEquals(rayPath, null)) loadedHeatmapPath.Add(rayPath);
             }
         }
         catch (Exception e)
         {
             Debug.LogError("Error reading CSV file: " + e.Message);
         }
+    }
+
+    // Splits one CSV line on commas outside double quotes; quotes are removed.
+    static List<string> SplitCsvLine(string line)
+    {
+        List<string> fields = new List<string>();
+        System.Text.StringBuilder current = new System.Text.StringBuilder();
+        bool inQuotes = false;
+
+        foreach (char ch in line)
+        {
+            if (ch == '"') inQuotes = !inQuotes;
+            else if (ch == ',' && !inQuotes) { fields.Add(current.ToString()); current.Clear(); }
+            else current.Append(ch);
+        }
+        fields.Add(current.ToString());
+        return fields;
+    }
+
+    // One data line of a heatmap CSV in the old layout, read by column name:
+    //   Rx_Number, Path_Power_dBm, Interaction_Description, Total_Interactions_for_Path, RSS_dBm,
+    //   Interaction_Coordinates [, RSS_dBm_path_arrival]
+    // Returns null (after logging) when a required field is missing or malformed.
+    RayPathSet_v2 ParseHeatmapLine(string line, Dictionary<string, int> columns)
+    {
+        if (string.IsNullOrWhiteSpace(line) || line.TrimStart().StartsWith("//")) return null;
+
+        List<string> fields = SplitCsvLine(line);
+        string Field(string name) =>
+            columns.TryGetValue(name, out int c) && c < fields.Count ? fields[c].Trim() : null;
+
+        RayPathSet_v2 rayPath = new RayPathSet_v2();
+        rayPath.PathPositionsIdx = 0;
+
+        if (!int.TryParse(Field("Rx_Number"), out rayPath.RxNum))
+        {
+            Debug.LogError($"Failed to parse RxNum from heatmap line: {line}");
+            return null;
+        }
+        if (!float.TryParse(Field("RSS_dBm"), out rayPath.TotalPowerNum))
+        {
+            Debug.LogError($"Failed to parse RSS_dBm from heatmap line: {line}");
+            return null;
+        }
+        if (float.TryParse(Field("Path_Power_dBm"), out float pathPower)) rayPath.PowerNum = pathPower;
+        if (int.TryParse(Field("Total_Interactions_for_Path"), out int interactions))
+            rayPath.Total_Interactions_for_Path = interactions;
+        rayPath.Interaction_Description = Field("Interaction_Description") ?? "";
+        if (float.TryParse(Field("RSS_dBm_path_arrival"), out float arrival)) rayPath.ArrivalPower_dBm = arrival;
+
+        rayPath.ParsePathPositionsString(Field("Interaction_Coordinates"));
+        return rayPath;
     }
 
     void LoadDataFromCSVLine_Heatmap(string line)
@@ -1664,29 +1728,13 @@ public class Main : MonoBehaviour
 
     void MakeHeatmap()
     {
+        // Receiver position -> power (dBm). The current variant may supply its own (e.g. Main4's
+        // animated values); otherwise each receiver shows its final RSS_dBm.
+        Dictionary<Vector3, float> position_to_power =
+            CurrentVariant.GetHeatmapPowers(this) ?? GetStaticHeatmapPowers();
 
-        // Dictionary to track unique end positions to avoid duplicate RxObj instances
-        Dictionary<Vector3, float> position_to_power = new Dictionary<Vector3, float>();
         float Y_level = 0;
-
-        // Iterate through each path store its position to its RX power
-        foreach (RayPathSet_v2 rayPath in loadedHeatmapPath)
-        {
-            if (rayPath.PathPositions.Count > 0)
-            {
-                // Get the last position in the path (the end point)
-                Vector3 endPosition = rayPath.PathPositions[rayPath.PathPositions.Count - 1];
-                Y_level = endPosition.y; // all Rx have same Z.
-
-
-                  // Skip if we've already marked this position (avoid duplicates)
-                  if (position_to_power.ContainsKey(endPosition))
-                      continue;
-
-                  // Mark this position as processed
-                  position_to_power[endPosition] = rayPath.TotalPowerNum;
-              }
-          }
+        foreach (Vector3 pos in position_to_power.Keys) { Y_level = pos.y; break; } // all Rx share one height
 
           // Compute the bounds of all Rx positions
           float minX = float.MaxValue;
@@ -1707,16 +1755,7 @@ public class Main : MonoBehaviour
               minZ = Mathf.Min(minZ, pos.z);
               maxZ = Mathf.Max(maxZ, pos.z);
 
-              float power = kvp.Value;
-              int rxColorIdx = GetColorIndexFromRx_dBm(power, 0);
-              Color rxColor = colorHelper.GetPaletteColor(rxColorIdx);
-              rxColor.a = 1f; // fully opaque heatmap; fade it with the Opacity slider on M_Heatmap
-              position_to_color[pos] = rxColor;
-          }
-
-          foreach (KeyValuePair<Vector3, Color> kvp in position_to_color)
-          {
-              Debug.Log($"Rx position: {kvp.Key}");
+              position_to_color[pos] = HeatmapColor(kvp.Value);
           }
 
 
@@ -1757,6 +1796,55 @@ public class Main : MonoBehaviour
             heatmapUpdater.Upload();
 
     }
+
+    // Each receiver's final received power (RSS_dBm), keyed by its position: the static heatmap.
+    public Dictionary<Vector3, float> GetStaticHeatmapPowers()
+    {
+        Dictionary<Vector3, float> powers = new Dictionary<Vector3, float>();
+        foreach (RayPathSet_v2 rayPath in loadedHeatmapPath)
+        {
+            if (rayPath.PathPositions.Count == 0) continue;
+            Vector3 end = rayPath.PathPositions[rayPath.PathPositions.Count - 1];
+            if (!powers.ContainsKey(end)) powers[end] = rayPath.TotalPowerNum;
+        }
+        return powers;
+    }
+
+    // Heatmap colour for a received power: the Rx colour scale, fully opaque (fade the whole
+    // heatmap with the Opacity slider on M_Heatmap).
+    private Color HeatmapColor(float power_dBm)
+    {
+        Color color = colorHelper.GetPaletteColor(GetColorIndexFromRx_dBm(power_dBm, 0));
+        color.a = 1f;
+        return color;
+    }
+
+    public bool HeatmapShown => heatmap_obj != null;
+
+    // Shows the heatmap if it is not already showing.
+    public void ShowHeatmap()
+    {
+        if (heatmap_obj == null) MakeHeatmap();
+    }
+
+    // Recolours the visible heatmap in place (same receivers, new powers). No-op if it is hidden.
+    public void UpdateHeatmapPowers(Dictionary<Vector3, float> powers)
+    {
+        if (heatmap_obj == null || powers == null) return;
+        HeatmapUpdater updater = heatmap_obj.GetComponent<HeatmapUpdater>();
+        if (updater == null) return;
+
+        Dictionary<Vector3, Color> colors = new Dictionary<Vector3, Color>(powers.Count);
+        foreach (KeyValuePair<Vector3, float> kvp in powers) colors[kvp.Key] = HeatmapColor(kvp.Value);
+        updater.points = colors;
+        updater.Upload();
+    }
+
+    // Heatmap paths of the loaded dataset (each ends at a heatmap receiver), for variants.
+    public IReadOnlyList<RayPathSet_v2> HeatmapPaths => loadedHeatmapPath;
+
+    // Speed the particles travel at (world units per second): the propagation speed.
+    public float PropagationSpeed => RaySpeed;
 
     public void ClearHeatmap()
     {
@@ -3007,6 +3095,8 @@ public class Main : MonoBehaviour
     public void Restart()
     {
         if (awaitingTransport) EndWaitPlay();
+
+        CurrentVariant.OnRestart(this);
 
         if (MoveTempParticles.RestartAll()) return;
 

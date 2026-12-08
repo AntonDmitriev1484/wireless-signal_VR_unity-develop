@@ -1,0 +1,42 @@
+[
+	{
+		"viz": "session",
+		"toggle": "on",
+		"time": 1796408171.879
+	},
+	{
+		"viz": "heatmap",
+		"toggle": "off",
+		"time": 1796408172.882
+	},
+	{
+		"viz": "rays",
+		"toggle": "off",
+		"time": 1796408172.882
+	},
+	{
+		"viz": "animation",
+		"toggle": "on",
+		"time": 1796408188.870
+	},
+	{
+		"viz": "animation",
+		"toggle": "off",
+		"time": 1796408214.644
+	},
+	{
+		"viz": "animation",
+		"toggle": "on",
+		"time": 1796408214.644
+	},
+	{
+		"viz": "animation",
+		"toggle": "off",
+		"time": 1796408245.764
+	},
+	{
+		"viz": "animation",
+		"toggle": "on",
+		"time": 1796408245.764
+	}
+]
