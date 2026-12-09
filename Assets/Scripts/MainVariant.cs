@@ -43,4 +43,17 @@ public class MainVariant
 
     // Called when the rays are restarted (Restart button or T), before they reset.
     public virtual void OnRestart(Main main) { }
+
+    // Material for the heatmap slab, or null for Main's own (mat_heatmap). Asked whenever the
+    // heatmap is (re)built.
+    public virtual Material GetHeatmapMaterial(Main main) => null;
+
+    // Alpha given to every heatmap colour uploaded to the slab. Only visible with a material that
+    // honours per-point alpha (M_Heatmap_Transparent); M_Heatmap is opaque.
+    public virtual float GetHeatmapAlpha(Main main) => 1f;
+
+    // The Rays / Heatmap buttons. Return true to take the press over; false keeps Main's default
+    // (drawing or clearing the static rays / the heatmap).
+    public virtual bool OnToggleRays(Main main) => false;
+    public virtual bool OnToggleHeatmap(Main main) => false;
 }

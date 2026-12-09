@@ -72,11 +72,16 @@ public class HeatmapUpdater : MonoBehaviour
             pixels[i] = Color.clear;
         }
 
+        // Materials whose shader blends premultiplied colour (M_Heatmap_Transparent) get rgb * a, so
+        // bilinear filtering next to a clear cell fades instead of darkening.
+        bool premultiply = material.HasProperty("_PremultipliedTex");
+
         // Put each receiver into the appropriate texture pixel.
         foreach (var kvp in points)
         {
             Vector3 position = kvp.Key;
             Color color = kvp.Value;
+            if (premultiply) color = new Color(color.r * color.a, color.g * color.a, color.b * color.a, color.a);
 
             int xIndex = FindClosestIndex(xCoords, position.x);
             int zIndex = FindClosestIndex(zCoords, position.z);

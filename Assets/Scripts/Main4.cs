@@ -8,7 +8,8 @@
  *
  *    - Every path's arrival time = its length (sum of its segments) / the particle speed, the
  *      same speed the moving rays use, so the heatmap and the rays share one clock.
- *    - At time 0 every receiver is at START_POWER_DBM (-120 dBm).
+ *    - At time 0 every receiver is at UnreachedPower_dBm: START_POWER_DBM (-120 dBm) here;
+ *      Main6 uses NaN, which Main draws fully transparent.
  *    - When a path's arrival time has elapsed, its receiver takes that path's
  *      RSS_dBm_path_arrival, and its heatmap cell is recoloured.
  *    - A receiver's paths are applied in the order listed, and a path never arrives before the
@@ -26,6 +27,9 @@ using UnityEngine;
 public class Main4 : Main2
 {
     public const float START_POWER_DBM = -120f;
+
+    // Power of a receiver no path has reached yet. NaN = no colour (transparent heatmap cell).
+    protected virtual float UnreachedPower_dBm => START_POWER_DBM;
 
     public override string Name => "Main4";
     public override string Description => "Main2 + heatmap animated by path arrival";
@@ -138,7 +142,7 @@ public class Main4 : Main2
             float power = float.IsNaN(path.ArrivalPower_dBm) ? path.TotalPowerNum : path.ArrivalPower_dBm;
 
             arrivals.Add(new Arrival { time = time, rx = rx, power = power, order = p });
-            powers[rx] = START_POWER_DBM;
+            powers[rx] = UnreachedPower_dBm;
         }
 
         // By time; equal times keep the CSV order.
@@ -162,6 +166,6 @@ public class Main4 : Main2
 
         if (powers == null) return;
         List<Vector3> keys = new List<Vector3>(powers.Keys);
-        foreach (Vector3 rx in keys) powers[rx] = START_POWER_DBM;
+        foreach (Vector3 rx in keys) powers[rx] = UnreachedPower_dBm;
     }
 }

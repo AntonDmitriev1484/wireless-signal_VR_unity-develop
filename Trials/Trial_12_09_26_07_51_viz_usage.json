@@ -1,0 +1,57 @@
+[
+	{
+		"viz": "session",
+		"toggle": "on",
+		"time": 1796824305.112
+	},
+	{
+		"viz": "heatmap",
+		"toggle": "off",
+		"time": 1796824307.491
+	},
+	{
+		"viz": "rays",
+		"toggle": "off",
+		"time": 1796824307.491
+	},
+	{
+		"viz": "heatmap",
+		"toggle": "on",
+		"time": 1796824311.476
+	},
+	{
+		"viz": "heatmap",
+		"toggle": "off",
+		"time": 1796824323.707
+	},
+	{
+		"viz": "heatmap",
+		"toggle": "on",
+		"time": 1796824330.197
+	},
+	{
+		"viz": "animation",
+		"toggle": "on",
+		"time": 1796824335.340
+	},
+	{
+		"viz": "animation",
+		"toggle": "off",
+		"time": 1796824361.078
+	},
+	{
+		"viz": "animation",
+		"toggle": "on",
+		"time": 1796824361.078
+	},
+	{
+		"viz": "animation",
+		"toggle": "off",
+		"time": 1796824403.691
+	},
+	{
+		"viz": "animation",
+		"toggle": "on",
+		"time": 1796824403.691
+	}
+]

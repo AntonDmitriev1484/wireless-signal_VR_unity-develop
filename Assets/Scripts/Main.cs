@@ -218,8 +218,8 @@ public class Main : MonoBehaviour
 
     // Behaviour variants, chosen in the Design Menu (one at a time). Index 0 is this class's own
     // behaviour; the others live in their own files (Main2.cs, ...) - add new ones here.
-    public static readonly MainVariant[] Variants = { new MainVariant(), new Main2(), new Main3(), new Main4(), new Main5() };
-    [SerializeField, Tooltip("Index into Main.Variants used at start (0 = Main, 1 = Main2, 2 = Main3, 3 = Main4, 4 = Main5)")]
+    public static readonly MainVariant[] Variants = { new MainVariant(), new Main2(), new Main3(), new Main4(), new Main5(), new Main6() };
+    [SerializeField, Tooltip("Index into Main.Variants used at start (0 = Main, 1 = Main2, 2 = Main3, 3 = Main4, 4 = Main5, 5 = Main6)")]
     private int variantIndex = 0;
     public int CurrentVariantIndex => Mathf.Clamp(variantIndex, 0, Variants.Length - 1);
     public MainVariant CurrentVariant => Variants[CurrentVariantIndex];
@@ -275,7 +275,7 @@ public class Main : MonoBehaviour
 
     public float RayLineWidth => RAY_WIDTH;
     [SerializeField, Tooltip("How moving rays are drawn at start; toggled from the Design Menu (R)")]
-    private ParticleRenderMode particleRenderMode = ParticleRenderMode.Opacity;
+    private ParticleRenderMode particleRenderMode = ParticleRenderMode.Color;
     public ParticleRenderMode CurrentParticleRenderMode => particleRenderMode;
 
     private GameObject TxObjGrp;
@@ -803,6 +803,10 @@ public class Main : MonoBehaviour
     // Recolours every particle in place for the current mode, so a toggle shows immediately -
     // paused or playing - without restarting the animation. Both modes use the same material
     // (NewParticleMat); the particle colour it multiplies by is what changes.
+    // Re-applies colour/opacity to every particle where it stands, e.g. after a variant changes
+    // its alpha rule while the animation is paused or finished.
+    public void RefreshParticleAppearance() => ApplyParticleRenderMode();
+
     private void ApplyParticleRenderMode()
     {
         if (particleSystem1 == null || particles == null || particles.Length == 0) return;
@@ -1713,6 +1717,8 @@ public class Main : MonoBehaviour
 
     public void ToggleHeatmap()
     {
+        if (CurrentVariant.OnToggleHeatmap(this)) return;
+
         if (heatmap_obj == null)
         {
             Debug.Log("Making heatmap");
@@ -1784,7 +1790,7 @@ public class Main : MonoBehaviour
           //heatmap.transform.localScale = new Vector3(width, height, depth);
           heatmap_obj.transform.localScale = new Vector3(width, depth, height);
           // TODO: Apply your heatmap material here.
-          Material heatmapMaterial = mat_heatmap;
+          Material heatmapMaterial = CurrentVariant.GetHeatmapMaterial(this) ?? mat_heatmap;
           heatmap_obj.GetComponent<MeshRenderer>().material = heatmapMaterial;
 
             HeatmapUpdater heatmapUpdater =
@@ -1810,13 +1816,25 @@ public class Main : MonoBehaviour
         return powers;
     }
 
-    // Heatmap colour for a received power: the Rx colour scale, fully opaque (fade the whole
-    // heatmap with the Opacity slider on M_Heatmap).
+    // Heatmap colour for a received power: the Rx colour scale, with the current variant's alpha
+    // (1 unless the variant says otherwise; fade the whole heatmap with the Opacity slider).
+    // NaN means "no value yet" and is fully transparent (needs a transparent heatmap material).
     private Color HeatmapColor(float power_dBm)
     {
+        if (float.IsNaN(power_dBm)) return Color.clear;
+
         Color color = colorHelper.GetPaletteColor(GetColorIndexFromRx_dBm(power_dBm, 0));
-        color.a = 1f;
+        color.a = Mathf.Clamp01(CurrentVariant.GetHeatmapAlpha(this));
         return color;
+    }
+
+    // Rebuilds a visible heatmap from scratch (material, powers and alpha asked again). No-op if
+    // it is hidden.
+    public void RedrawHeatmap()
+    {
+        if (heatmap_obj == null) return;
+        ClearHeatmap();
+        MakeHeatmap();
     }
 
     public bool HeatmapShown => heatmap_obj != null;
@@ -1926,6 +1944,7 @@ public class Main : MonoBehaviour
     public void ToggleRays()
     {
         if (MoveTempParticles.ToggleRaysAll()) return;
+        if (CurrentVariant.OnToggleRays(this)) return;
 
         if (ray_objects == null)
         {
@@ -3681,12 +3700,7 @@ public class Main : MonoBehaviour
             switch (state)
             {
                 case State.D1:
-                    highlights = new List<string>
-                        {
-                            "TV"
-                        };
-                    m.qTextObj.GetComponent<TextMeshProUGUI>().text = HighlightSubstrings("You're in your living room watching YouTube right now." +
-                        "\n\nHow does your TV use WiFi to stream videos from the internet? Press Next to find out!", highlights);
+                    m.qTextObj.GetComponent<TextMeshProUGUI>().text = "Demo placeholder text";
 
                     // Maybe remove mention of 'The wave' and just refere to it as a signal only
 
