@@ -184,9 +184,6 @@ MonoBehaviour:
   selectItem: {fileID: -2599918310532712011, guid: 53a6c8961b71cfa4f9ad9953bf6ca6d0, type: 3}
   raycastDistance: 100
   backdropMaterial: {fileID: 0}
-  powerBarName: PanelHeatmap
-  powerBarScreenHeight: 320
-  powerBarMargin: {x: 24, y: 24}
 --- !u!223 &8675745
 Canvas:
   m_ObjectHideFlags: 0
@@ -1905,14 +1902,14 @@ Transform:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 716246796}
   serializedVersion: 2
-  m_LocalRotation: {x: 0, y: -0.37452555, z: 0, w: 0.92721665}
-  m_LocalPosition: {x: -0.19, y: 1, z: -3.37}
+  m_LocalRotation: {x: -0, y: -0.5203328, z: -0, w: 0.85396355}
+  m_LocalPosition: {x: 0.789, y: 1, z: -3.552}
   m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children:
   - {fileID: 1513577509}
   m_Father: {fileID: 0}
-  m_LocalEulerAnglesHint: {x: 0, y: -43.99, z: 0}
+  m_LocalEulerAnglesHint: {x: 0, y: -62.709, z: 0}
 --- !u!143 &716246799
 CharacterController:
   m_ObjectHideFlags: 0
@@ -19035,6 +19032,7 @@ MonoBehaviour:
   TotalPowerNum: 0
   PathPowers_dBm: []
   SourceFile: 
+  ArrivalPower_dBm: NaN
 --- !u!114 &1590460120
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -19725,6 +19723,7 @@ MonoBehaviour:
   TotalPowerNum: 0
   PathPowers_dBm: []
   SourceFile: 
+  ArrivalPower_dBm: NaN
 --- !u!4 &1709896814
 Transform:
   m_ObjectHideFlags: 0

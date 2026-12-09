@@ -1,0 +1,22 @@
+[
+	{
+		"viz": "session",
+		"toggle": "on",
+		"time": 1796763056.513
+	},
+	{
+		"viz": "heatmap",
+		"toggle": "off",
+		"time": 1796763060.035
+	},
+	{
+		"viz": "rays",
+		"toggle": "off",
+		"time": 1796763060.035
+	},
+	{
+		"viz": "animation",
+		"toggle": "on",
+		"time": 1796763072.251
+	}
+]

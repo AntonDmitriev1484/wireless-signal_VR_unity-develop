@@ -2929,6 +2929,8 @@ public class Main : MonoBehaviour
 
         // Researcher-facing menu (R) for toggling the demo's path sets.
         gameObject.AddComponent<DesignMenu>().Initialize(this, playerCamera);
+        // Researcher tool (F8): records the design-study clips to <project>/Recordings.
+        gameObject.AddComponent<DesignRecorder>().Initialize(this);
 
 
         /*NextButton.SetActive(true);*/
