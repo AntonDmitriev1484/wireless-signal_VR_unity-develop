@@ -111,6 +111,7 @@ Material:
     - _ClearCoatSmoothness: 0
     - _Cull: 2
     - _Cutoff: 0.5
+    - _DepthCutoff: 0.99
     - _DetailAlbedoMapScale: 1
     - _DetailNormalMapScale: 1
     - _DstBlend: 0
@@ -123,6 +124,7 @@ Material:
     - _OcclusionStrength: 1
     - _Opacity: 1
     - _Parallax: 0.005
+    - _PremultipliedTex: 1
     - _QueueControl: 0
     - _QueueOffset: 0
     - _ReceiveShadows: 1
