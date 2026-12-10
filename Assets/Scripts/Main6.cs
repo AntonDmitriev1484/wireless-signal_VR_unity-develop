@@ -5,8 +5,8 @@
  *
  *    - Rays button:    RaysOpaque. True: filtered-path particles (and their growing rays) at
  *                      opacity 1, in either render mode; full paths as in Main5. False: alpha
- *                      capped at FADED_RAY_ALPHA (filtered paths drop to it; full paths, at 0.05,
- *                      are already fainter and stay as they are).
+ *                      capped at FADED_RAY_ALPHA. Applies to filtered paths only.
+ *    - Full button:    (from Main2) full paths at 1 or 0.05, independent of the Rays button.
  *    - Heatmap button: HeatmapOpaque. True: every receiver spot is uploaded fully opaque. False:
  *                      uploaded with alpha FADED_HEATMAP_ALPHA.
  *
@@ -38,11 +38,14 @@ public class Main6 : Main5
     public override float GetParticleAlpha(Main main, RayPathSet_v2 path, float powerFraction,
         Main.ParticleRenderMode mode)
     {
-        // Highlighted: filtered paths fully opaque, whatever the power (no opacity ramp).
-        if (RaysOpaque && !main.IsFullPath(path)) return 1f;
-
         float alpha = base.GetParticleAlpha(main, path, powerFraction, mode);
-        return RaysOpaque ? alpha : Mathf.Min(alpha, FADED_RAY_ALPHA);
+
+        // Full paths are governed by the Full button alone (Main2).
+        if (main.IsFullPath(path)) return alpha;
+
+        // Highlighted: filtered paths fully opaque, whatever the power (no opacity ramp).
+        if (RaysOpaque) return 1f;
+        return Mathf.Min(alpha, FADED_RAY_ALPHA);
     }
 
     public override void OnUpdate(Main main)

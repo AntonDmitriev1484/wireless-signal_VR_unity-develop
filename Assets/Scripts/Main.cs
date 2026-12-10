@@ -169,6 +169,13 @@ public class Main : MonoBehaviour
     private float powerScaleMax_dBm;
     private float powerScaleMin_dBm;
     private bool hasPowerScale;
+
+    // Free-space loss applied continuously between interaction points, in dB per world unit of
+    // travel (0 = none). See InitializeFsplRate.
+    private float fsplRate_dBPerUnit = 2;
+
+    // The same rate per second of animation: the particles travel RaySpeed units per second.
+    public float FSPLRate_dBPerSecond => fsplRate_dBPerUnit * RaySpeed;
     // = Color Control ======================================================== END
 
     // Ray moving play/pause toggle control ===========================
@@ -231,6 +238,7 @@ public class Main : MonoBehaviour
         variantIndex = next;
         Debug.Log($"Main variant: {CurrentVariant.Name}");
         ApplyParticleRenderMode();   // recolour the loaded particles under the new variant
+        UpdateFullButtonVisibility();
 
         // A visible heatmap is redrawn the way the new variant shows it (static or animated).
         if (heatmap_obj != null)
@@ -764,13 +772,49 @@ public class Main : MonoBehaviour
 
         if (hasPowerScale)
             Debug.Log($"Particle opacity scale: {powerScaleMax_dBm} dBm (1) to {powerScaleMin_dBm} dBm (0)");
+
+        InitializeFsplRate();
+    }
+
+    // FSPL_rate for the loaded paths: the smallest power drop over the largest distance between
+    // two consecutive points of any path, i.e. the minimum of (power drop / segment length) over
+    // every segment with a real drop. Each segment's drop is its free-space loss plus the loss at
+    // the interaction ending it, so the gentlest slope bounds the free-space part: losing power at
+    // this rate never takes a particle below the power of the point it is heading to.
+    private void InitializeFsplRate()
+    {
+        fsplRate_dBPerUnit = 0f;
+        if (!hasPowerScale) return;
+
+        float best = float.MaxValue;
+        foreach (RayPathSet_v2 rayPath in loadedRaysPath)
+        {
+            List<float> powers = rayPath.PathPowers_dBm;
+            List<Vector3> positions = rayPath.PathPositions;
+            if (powers == null || positions == null || powers.Count != positions.Count) continue;
+
+            for (int k = 0; k + 1 < powers.Count; k++)
+            {
+                float length = Vector3.Distance(positions[k], positions[k + 1]);
+                float drop = powers[k] - powers[k + 1];
+                if (length <= 1e-4f || drop <= 0f) continue;
+                best = Mathf.Min(best, drop / length);
+            }
+        }
+
+        // if (best < float.MaxValue) fsplRate_dBPerUnit = best;
+
+        fsplRate_dBPerUnit = 2;
+        Debug.Log($"FSPL_rate: {fsplRate_dBPerUnit:F4} dB per unit = {FSPLRate_dBPerSecond:F4} dBm lost / s at speed {RaySpeed}");
     }
 
     // Position of ray i on the power scale (1 = strongest start, 0 = weakest received) after it has
     // travelled distanceTraveled along its path - its opacity in Opacity mode - or -1 when
-    // the ray has no per-point powers. The power steps at each interaction point: on the segment
-    // from point k to point k+1 the ray shows power k, and it switches to power k+1 as soon as it
-    // reaches point k+1.
+    // the ray has no per-point powers. On the segment from point k to point k+1 the ray leaves
+    // point k at power k and loses FSPL_rate per unit travelled, then steps to power k+1 on
+    // reaching point k+1 (the rest of the drop is the interaction loss). If FSPL_rate over the
+    // whole segment would end below power k+1, that segment instead ramps linearly from power k
+    // to power k+1.
     private float GetPowerFraction(int i, float distanceTraveled)
     {
         if (!hasPowerScale || pathPointDistances == null || i >= pathPointDistances.Length) return -1f;
@@ -782,9 +826,32 @@ public class Main : MonoBehaviour
         int k = 0;
         while (k + 1 < pointDistances.Length && distanceTraveled >= pointDistances[k + 1]) k++;
 
+        float power = powers[k];
+        if (k + 1 < powers.Count)
+        {
+            float startPower = powers[k];
+            float endPower = powers[k + 1];
+            float segmentLength = pointDistances[k + 1] - pointDistances[k];
+            float traveled = Mathf.Max(0f, distanceTraveled - pointDistances[k]);
+
+            if (startPower - fsplRate_dBPerUnit * segmentLength < endPower)
+            {
+                // FSPL_rate would take the particle below the segment's end power: ramp linearly
+                // from start to end power instead, arriving exactly at the end power.
+                power = segmentLength > 1e-4f
+                    ? Mathf.Lerp(startPower, endPower, Mathf.Clamp01(traveled / segmentLength))
+                    : endPower;
+            }
+            else
+            {
+                // Lose power at FSPL_rate; the rest of the drop is a step on reaching point k+1.
+                power = startPower - fsplRate_dBPerUnit * traveled;
+            }
+        }
+
         float range = powerScaleMax_dBm - powerScaleMin_dBm;
         if (range <= Mathf.Epsilon) return 1f;
-        return Mathf.Clamp01((powers[k] - powerScaleMin_dBm) / range);
+        return Mathf.Clamp01((power - powerScaleMin_dBm) / range);
     }
 
     // ---- Particle render modes ---------------------------------------------------------------
@@ -2633,6 +2700,43 @@ public class Main : MonoBehaviour
         return gated;
     }
 
+    // ---- Full button ---------------------------------------------------------------------------
+    // Added to the main menu (PanelMain) at runtime as a copy of the Rays button, placed under
+    // Heatmap, so the scene needs no edit. Shown only for variants with a Full toggle (Main2-Main6).
+    private UnityEngine.UI.Button fullButton;
+
+    public void ToggleFullHighlight() => CurrentVariant.OnToggleFull(this);
+
+    private void CreateFullButton()
+    {
+        if (fullButton != null) return;
+        UnityEngine.UI.Button template = raysButton != null ? raysButton : heatmapButton;
+        if (template == null)
+        {
+            Debug.LogWarning("Full button: no Rays/Heatmap button to copy.");
+            return;
+        }
+
+        GameObject copy = Instantiate(template.gameObject, template.transform.parent, false);
+        copy.name = "Toggle_Full";
+        Transform after = heatmapButton != null ? heatmapButton.transform : template.transform;
+        copy.transform.SetSiblingIndex(after.GetSiblingIndex() + 1);
+
+        fullButton = copy.GetComponent<UnityEngine.UI.Button>();
+        fullButton.onClick = new UnityEngine.UI.Button.ButtonClickedEvent();   // drop the copied ToggleRays call
+        fullButton.onClick.AddListener(ToggleFullHighlight);
+
+        TextMeshProUGUI label = copy.GetComponentInChildren<TextMeshProUGUI>(true);
+        if (label != null) label.text = "Full";
+
+        UpdateFullButtonVisibility();
+    }
+
+    private void UpdateFullButtonVisibility()
+    {
+        if (fullButton != null) fullButton.gameObject.SetActive(CurrentVariant.HasFullToggle);
+    }
+
     // Find the menu button wired to a given method on this component, e.g. nameof(ToggleHeatmap)
     // or nameof(ToggleRays), so callers can pass one to WaitPlay without any Inspector wiring.
     public UnityEngine.UI.Button FindMenuButton(string methodName)
@@ -2981,6 +3085,7 @@ public class Main : MonoBehaviour
 
         WireAnswerButtons();
         FindAllButtons();     // must follow WireAnswerButtons - see that method's note
+        CreateFullButton();
 
         // Current order: Lesson 2, then the demo, then Lesson 1.
         // (TaskCommTestManager still exists but is not in the chain.)

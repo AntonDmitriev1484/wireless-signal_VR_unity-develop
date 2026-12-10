@@ -56,4 +56,9 @@ public class MainVariant
     // (drawing or clearing the static rays / the heatmap).
     public virtual bool OnToggleRays(Main main) => false;
     public virtual bool OnToggleHeatmap(Main main) => false;
+
+    // The Full button (added to the main menu at runtime, shown only for variants that have it):
+    // highlights the full path set.
+    public virtual bool HasFullToggle => false;
+    public virtual void OnToggleFull(Main main) { }
 }
