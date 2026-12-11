@@ -227,7 +227,7 @@ public class Main : MonoBehaviour
     // behaviour; the others live in their own files (Main2.cs, ...) - add new ones here.
     public static readonly MainVariant[] Variants = { new MainVariant(), new Main2(), new Main3(), new Main4(), new Main5(), new Main6() };
     [SerializeField, Tooltip("Index into Main.Variants used at start (0 = Main, 1 = Main2, 2 = Main3, 3 = Main4, 4 = Main5, 5 = Main6)")]
-    private int variantIndex = 0;
+    private int variantIndex = 5;   // Main6
     public int CurrentVariantIndex => Mathf.Clamp(variantIndex, 0, Variants.Length - 1);
     public MainVariant CurrentVariant => Variants[CurrentVariantIndex];
 
@@ -2502,6 +2502,10 @@ public class Main : MonoBehaviour
     // The task manager currently driving the Q&A panel (demo first, then Lesson 1, ...).
     private ITaskManager CurrentTaskManager;
 
+    // Run the design-study chain (Design_DemoTaskManager -> ... -> Design_InterferenceTaskManager,
+    // see DesignTaskManagers.cs) instead of DemoTaskManager -> Task1Manager -> Task2Manager.
+    private static readonly bool useDesignStudyManagers = true;
+
     // ---- Accessors used by task managers living outside this class (e.g. Task1Manager) ----
     public TextMeshProUGUI QuestionText => qTextObj.GetComponent<TextMeshProUGUI>();
     public GameObject[] AnswerButtons => new[] { a1TextObj, a2TextObj, a3TextObj, a4TextObj };
@@ -3089,7 +3093,12 @@ public class Main : MonoBehaviour
 
         // Current order: Lesson 2, then the demo, then Lesson 1.
         // (TaskCommTestManager still exists but is not in the chain.)
-                CurrentTaskManager = new DemoTaskManager(this);
+        // Wooden Shelf / Metal Cabinet stay hidden except in Design_MaterialTaskManager.
+        DesignSceneObjects.Initialize();
+
+        CurrentTaskManager = useDesignStudyManagers
+            ? new Design_DemoTaskManager(this)
+            : new DemoTaskManager(this);
         ///CurrentTaskManager = new Task2Manager(this);
         CurrentTaskManager.DoState();
         //MarkPathPositions_obj();
@@ -3140,6 +3149,13 @@ public class Main : MonoBehaviour
 
         // Temporary animations take over the transport controls while any are alive.
         if (MoveTempParticles.TogglePlayPauseAll()) return;
+
+        // Nothing loaded yet (no task manager has loaded a dataset): nothing to play.
+        if (particles == null || loadedRaysPath == null)
+        {
+            Debug.LogWarning("RayPlayPause: no dataset loaded.");
+            return;
+        }
 
         // Toggle the pause state
         isRayMovementPaused = !isRayMovementPaused;
@@ -3597,6 +3613,27 @@ public class Main : MonoBehaviour
         LoadDataSets(label, files.ToArray(), csvFile_Demo_heatmap, markerPaths);
     }
 
+    // Point the demo's path sets at <prefix>_filtered / <prefix>_full / <prefix>_heatmap (e.g.
+    // "materials") and reload with the current Full / Filtered toggles. The Design Menu toggles,
+    // IsFullPath and the variants all follow. Null or empty restores the Inspector's demo files.
+    private string inspectorDemo, inspectorDemoFull, inspectorDemoHeatmap;
+    public void UseDemoFileSet(string prefix)
+    {
+        if (inspectorDemo == null)
+        {
+            inspectorDemo = csvFile_Demo;
+            inspectorDemoFull = csvFile_Demo_full;
+            inspectorDemoHeatmap = csvFile_Demo_heatmap;
+        }
+
+        bool restore = string.IsNullOrEmpty(prefix);
+        csvFile_Demo = restore ? inspectorDemo : prefix + "_filtered";
+        csvFile_Demo_full = restore ? inspectorDemoFull : prefix + "_full";
+        csvFile_Demo_heatmap = restore ? inspectorDemoHeatmap : prefix + "_heatmap";
+
+        SetDemoPaths(showFullPaths, showFilteredPaths);
+    }
+
     public void ToggleFullPaths() => SetDemoPaths(!showFullPaths, showFilteredPaths);
     public void ToggleFilteredPaths() => SetDemoPaths(showFullPaths, !showFilteredPaths);
 
@@ -3766,7 +3803,7 @@ public class Main : MonoBehaviour
             m.SetReceiverModel(ReceiverModel.Antenna);
 
             // SetCurrentDataset calls InitParticle functions, that need to make the message text, so message text must be defined beforehhand
-            m.SetDemoPaths(full: true, filtered: false);
+            m.SetDemoPaths(full: true, filtered: true);
         }
 
         // States already visited, most recent last. Only pushed when Advance actually moves, so
@@ -3790,9 +3827,9 @@ public class Main : MonoBehaviour
             State previous = history[history.Count - 1];
             history.RemoveAt(history.Count - 1);
 
-            // D7 swaps the dense path set for the trimmed one, so anything before it has to have
-            // the dense set put back. D7 itself reloads the trimmed set from DoState.
-            if (previous < State.D7) m.SetDemoPaths(full: true, filtered: false);
+            // D7 swaps to the trimmed set alone, so anything before it has to have the starting
+            // sets (full + filtered) put back. D7 itself reloads the trimmed set from DoState.
+            if (previous < State.D7) m.SetDemoPaths(full: true, filtered: true);
 
             state = previous;
             next_state = previous;
@@ -3977,8 +4014,31 @@ public class Main : MonoBehaviour
         highlighter?.ClearAllHighlights();
         SetMessage("");
 
+        // Design study: Back runs the managers in the reverse of Next's order. Each design manager
+        // has a single state, so stepping back means handing over to the previous manager.
+        if (CurrentTaskManager is DesignPlaceholderTaskManager design)
+        {
+            ITaskManager previous = PreviousDesignManager(design);
+            if (previous != null)
+            {
+                design.Leave();   // undo what it set up (Material: objects, labels, data files)
+                CurrentTaskManager = previous;
+            }
+            CurrentTaskManager.DoState();
+            return;
+        }
+
         CurrentTaskManager.Back();
         CurrentTaskManager.DoState();
+    }
+
+    // The manager before `current` in the design-study chain (see ButtonNext), or null at the first.
+    private ITaskManager PreviousDesignManager(ITaskManager current)
+    {
+        if (current is Design_InterferenceTaskManager) return new Design_CommunicationTaskManager(this);
+        if (current is Design_CommunicationTaskManager) return new Design_MaterialTaskManager(this);
+        if (current is Design_MaterialTaskManager) return new Design_DemoTaskManager(this);
+        return null;
     }
 
     public void ButtonNext()
@@ -4001,7 +4061,15 @@ public class Main : MonoBehaviour
                         else if (CurrentTaskManager is Task1Manager)
                             CurrentTaskManager = new DemoTaskManager(this);*/
 
-            if (CurrentTaskManager is DemoTaskManager)
+            // Design study: Demo -> Material -> Communication -> Interference (last; stays).
+            if (CurrentTaskManager is Design_DemoTaskManager)
+                CurrentTaskManager = new Design_MaterialTaskManager(this);
+            else if (CurrentTaskManager is Design_MaterialTaskManager)
+                CurrentTaskManager = new Design_CommunicationTaskManager(this);
+            else if (CurrentTaskManager is Design_CommunicationTaskManager)
+                CurrentTaskManager = new Design_InterferenceTaskManager(this);
+
+            else if (CurrentTaskManager is DemoTaskManager)
                 CurrentTaskManager = new Task1Manager(this);
             else if (CurrentTaskManager is Task1Manager)
                 CurrentTaskManager = new Task2Manager(this);
