@@ -8,7 +8,9 @@
  *  receiver is shown regardless (see Main.SetDemoPaths).
  *  Also toggles the live intersection marks (off by default), the highlight rings (on by default),
  *  and how moving rays are drawn: Opacity (particles fade with power) or Color (fully opaque,
- *  coloured from the palette). Both use NewParticleMat.
+ *  coloured from the palette). Both use NewParticleMat. "Animate text color" colours the message
+ *  text like its particle, and the text above a receiver by each arriving path's
+ *  RSS_dBm_path_arrival (see Main.AnimateTextColor).
  *  Below those, a checklist of Main's behaviour variants (Main, Main2, ...): exactly one is selected.
  *
  *  Built entirely at runtime, so it needs nothing in the scene. Like MenuManager's menus, it is
@@ -44,11 +46,13 @@ public class DesignMenu : MonoBehaviour
     private Button marksButton;
     private Button highlightsButton;
     private Button renderModeButton;
+    private Button textColorButton;
     private TextMeshProUGUI fullLabel;
     private TextMeshProUGUI filteredLabel;
     private TextMeshProUGUI marksLabel;
     private TextMeshProUGUI highlightsLabel;
     private TextMeshProUGUI renderModeLabel;
+    private TextMeshProUGUI textColorLabel;
     private TextMeshProUGUI[] variantLabels;
 
     private const float ROW_HEIGHT = 70f;      // button rows, top to bottom
@@ -162,6 +166,7 @@ public class DesignMenu : MonoBehaviour
         SetLabel(marksLabel, "Intersection marks", main.IntersectionMarksVisible);
         SetLabel(highlightsLabel, "Highlights", main.HighlightsVisible);
         renderModeLabel.text = $"Power shown as: <b>{main.CurrentParticleRenderMode}</b>";
+        SetLabel(textColorLabel, "Animate text color", main.AnimateTextColor);
 
         for (int v = 0; v < variantLabels.Length; v++)
         {
@@ -193,8 +198,8 @@ public class DesignMenu : MonoBehaviour
         raycaster = canvasObj.AddComponent<GraphicRaycaster>();
 
         int variantCount = Main.Variants.Length;
-        // title + 5 toggles + "Variant" heading + one row per variant + footer
-        float height = 70f + 5 * ROW_HEIGHT + 45f + variantCount * ROW_HEIGHT + 50f;
+        // title + 6 toggles + "Variant" heading + one row per variant + footer
+        float height = 70f + 6 * ROW_HEIGHT + 45f + variantCount * ROW_HEIGHT + 50f;
 
         RectTransform root = (RectTransform)canvasObj.transform;
         root.sizeDelta = new Vector2(PANEL_WIDTH, height);
@@ -227,6 +232,10 @@ public class DesignMenu : MonoBehaviour
 
         renderModeButton = AddButton(root, new Vector2(0f, y), out renderModeLabel);
         renderModeButton.onClick.AddListener(() => { main.ToggleParticleRenderMode(); RefreshLabels(); });
+        y -= ROW_HEIGHT;
+
+        textColorButton = AddButton(root, new Vector2(0f, y), out textColorLabel);
+        textColorButton.onClick.AddListener(() => { main.ToggleAnimateTextColor(); RefreshLabels(); });
         y -= ROW_HEIGHT - 10f;
 
         // Variant checklist: selecting one deselects the others.

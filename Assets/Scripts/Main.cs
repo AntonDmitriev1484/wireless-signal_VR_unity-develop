@@ -450,6 +450,42 @@ public class Main : MonoBehaviour
     Vector3 particle_text_translation = new Vector3(0f, 0.1f, 0f);
     Vector3 endpoint_text_translation = new Vector3(0f, 0.5f, 0f);
 
+    // When true, only filtered paths carry and deliver the message; full paths (IsFullPath) get no
+    // label and add nothing at the receiver. Set by Design_CommunicationTaskManager.
+    public bool MessageOnFilteredPathsOnly { get; set; }
+
+    // Design Menu "Animate text color": message text riding a particle takes the particle's colour,
+    // and the text delivered above a receiver is recoloured on every arrival to that path's
+    // RSS_dBm_path_arrival, on the heatmap's colour scale.
+    public bool AnimateTextColor { get; private set; }
+    public void ToggleAnimateTextColor()
+    {
+        AnimateTextColor = !AnimateTextColor;
+        if (!AnimateTextColor) ResetMessageTextColors();
+    }
+
+    // Back to plain white text (opacity kept) when the option is switched off.
+    private void ResetMessageTextColors()
+    {
+        if (particle_text_objs != null)
+            foreach (GameObject obj in particle_text_objs)
+                if (obj != null) SetRgb(obj.GetComponent<TextMeshPro>(), Color.white);
+
+        foreach (GameObject anchor in messageAnchors.Values)
+            if (anchor != null) SetRgb(anchor.GetComponentInChildren<TextMeshPro>(), Color.white);
+    }
+
+    // Recolour text, keeping its own alpha (that encodes how much of the message has arrived).
+    private static void SetRgb(TextMeshPro text, Color rgb)
+    {
+        if (text == null) return;
+        text.color = new Color(rgb.r, rgb.g, rgb.b, text.color.a);
+    }
+
+    private bool CarriesMessage(int i) =>
+        !MessageOnFilteredPathsOnly ||
+        (loadedRaysPath != null && i < loadedRaysPath.Count && !IsFullPath(loadedRaysPath[i]));
+
     // Reference distance for the arrival weighting in AddMessageToEndpoint.
     private const float MESSAGE_DISTANCE_REF = 15f;
 
@@ -461,6 +497,8 @@ public class Main : MonoBehaviour
         this.changeAlpha = changeAlpha;
         this.message = message;
         this.changeSize = changeSize;
+
+        Debug.Log($"SetMessage(\"{message}\") filteredOnly={MessageOnFilteredPathsOnly} animateTextColor={AnimateTextColor}");
 
         // Give the particles labels for the new message straight away, so a state that only calls
         // SetMessage and then waits for Play (e.g. the demo's D4) is still captioned.
@@ -495,6 +533,8 @@ public class Main : MonoBehaviour
 
     private GameObject MakeMessageParticleText(ParticleSystem.Particle particle, int idx)
     {
+        if (!CarriesMessage(idx)) return null;
+
         GameObject textObject =
                     new GameObject($"ParticleMessage_{idx}");
 
@@ -510,6 +550,7 @@ public class Main : MonoBehaviour
         text.text = message;
         text.fontSize = message_fontsize;
         text.alignment = TextAlignmentOptions.Center;
+        text.color = Color.white;   // fully opaque
 
         // Hidden until the particle actually leaves the transmitter - otherwise every ray's message
         // stacks up on the Tx before playback even starts.
@@ -519,7 +560,7 @@ public class Main : MonoBehaviour
     }
 
     // Keep a particle's message text with it, revealing it once the particle has left its start point.
-    private void UpdateParticleText(int i, Vector3 particlePos, List<Vector3> pathPositions)
+    private void UpdateParticleText(int i, Vector3 particlePos, List<Vector3> pathPositions, Color particleColor)
     {
         if (particle_text_objs == null || i >= particle_text_objs.Length) return;
 
@@ -527,6 +568,8 @@ public class Main : MonoBehaviour
         if (textObj == null) return;
 
         textObj.transform.position = particlePos + particle_text_translation;
+
+        if (AnimateTextColor) SetRgb(textObj.GetComponent<TextMeshPro>(), particleColor);
 
         if (!textObj.activeSelf &&
             pathPositions != null && pathPositions.Count > 0 &&
@@ -1173,7 +1216,7 @@ public class Main : MonoBehaviour
 
     // Two CSV layouts are in Resources:
     //   old: Rx_Number,Path_Power_dBm,Interaction_Description,Total_Interactions_for_Path,RSS_dBm,Interaction_Coordinates
-    //   new: Rx_Number,Interaction_Description,Total_Interactions_for_Path,RSS_dBm,Interaction_Coordinates,Path_Power_dBm[,Path_Power_dBm_relative]
+    //   new: Rx_Number,Interaction_Description,Total_Interactions_for_Path,RSS_dBm,Interaction_Coordinates,Path_Power_dBm[,Path_Power_dBm_relative[,RSS_dBm_path_arrival]]
     // In the new one Path_Power_dBm comes after the coordinates and holds one power per point.
     static bool IsPowerArrayLayout(string header)
     {
@@ -1237,6 +1280,11 @@ public class Main : MonoBehaviour
         // the code that still reads PowerNum.
         if (tail.Length >= 3 && float.TryParse(tail[2].Trim(), out float relative))
             rayPath.PowerNum = relative;
+
+        // Optional RSS_dBm_path_arrival (e.g. demo_filtered): the receiver's RSS once this path
+        // has arrived. Absent -> stays NaN.
+        if (tail.Length >= 4 && float.TryParse(tail[3].Trim(), out float arrival))
+            rayPath.ArrivalPower_dBm = arrival;
 
         return rayPath;
     }
@@ -3356,7 +3404,7 @@ public class Main : MonoBehaviour
                 // Update the text object to follow the particle
                 // ------------------------------------------------------------
 
-                UpdateParticleText(i, particle.position, pathPositions);
+                UpdateParticleText(i, particle.position, pathPositions, particle.startColor);
 
                 //== Ray Color ===================================== START
                 // Update distance traveled
@@ -3410,7 +3458,7 @@ public class Main : MonoBehaviour
                     particle.position = currentSegmentEnd;
 
                     // Update the text object to the exact segment endpoint
-                    UpdateParticleText(i, particle.position, pathPositions);
+                    UpdateParticleText(i, particle.position, pathPositions, particle.startColor);
 
                     // Mark intersection points if enabled. (except the first and last points)
                     if (isShowIntersectionMarksOnPass && (rayPath.PathPositionsIdx >= 0 && rayPath.PathPositionsIdx < pathPositions.Count - 2))
@@ -3448,7 +3496,7 @@ public class Main : MonoBehaviour
             // ------------------------------------------------------------
             if (!particleReachedEnd)
             {
-                UpdateParticleText(i, particle.position, pathPositions);
+                UpdateParticleText(i, particle.position, pathPositions, particle.startColor);
             }
 
             // Handle particles that have reached their end position
@@ -3459,7 +3507,8 @@ public class Main : MonoBehaviour
                 particle.remainingLifetime = 0f;
 
                 // Mark particle as completed so it will not be added to Rx in next iteration
-                if (!completed_particles[i] && pathPositions != null && pathPositions.Count > 0)
+                if (!completed_particles[i] && pathPositions != null && pathPositions.Count > 0 &&
+                    CarriesMessage(i))
                 {
                     AddMessageToEndpoint(
                         message,
@@ -3627,9 +3676,18 @@ public class Main : MonoBehaviour
         }
 
         bool restore = string.IsNullOrEmpty(prefix);
-        csvFile_Demo = restore ? inspectorDemo : prefix + "_filtered";
-        csvFile_Demo_full = restore ? inspectorDemoFull : prefix + "_full";
-        csvFile_Demo_heatmap = restore ? inspectorDemoHeatmap : prefix + "_heatmap";
+        string filtered = restore ? inspectorDemo : prefix + "_filtered";
+        string full = restore ? inspectorDemoFull : prefix + "_full";
+        string heatmap = restore ? inspectorDemoHeatmap : prefix + "_heatmap";
+
+        // Already showing this set: no reload.
+        if (filtered == csvFile_Demo && full == csvFile_Demo_full && heatmap == csvFile_Demo_heatmap &&
+            loadedRaysPath != null && loadedRaysPath.Count > 0)
+            return;
+
+        csvFile_Demo = filtered;
+        csvFile_Demo_full = full;
+        csvFile_Demo_heatmap = heatmap;
 
         SetDemoPaths(showFullPaths, showFilteredPaths);
     }
