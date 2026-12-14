@@ -2727,6 +2727,10 @@ public class Main : MonoBehaviour
                 else if (method == nameof(ToggleHeatmap)) {
                     heatmapButton = button;
                 }
+                else if (method == nameof(ToggleFullHighlight))
+                {
+                    fullButton = button;
+                }
             }
         }
 
@@ -2753,36 +2757,12 @@ public class Main : MonoBehaviour
     }
 
     // ---- Full button ---------------------------------------------------------------------------
-    // Added to the main menu (PanelMain) at runtime as a copy of the Rays button, placed under
-    // Heatmap, so the scene needs no edit. Shown only for variants with a Full toggle (Main2-Main6).
+    // Toggle_Full lives in the scene under PanelMain (after Toggle_Heatmap), wired to
+    // ToggleFullHighlight; FindAllButtons picks it up. Shown only for variants with a Full toggle
+    // (Main2-Main6).
     private UnityEngine.UI.Button fullButton;
 
     public void ToggleFullHighlight() => CurrentVariant.OnToggleFull(this);
-
-    private void CreateFullButton()
-    {
-        if (fullButton != null) return;
-        UnityEngine.UI.Button template = raysButton != null ? raysButton : heatmapButton;
-        if (template == null)
-        {
-            Debug.LogWarning("Full button: no Rays/Heatmap button to copy.");
-            return;
-        }
-
-        GameObject copy = Instantiate(template.gameObject, template.transform.parent, false);
-        copy.name = "Toggle_Full";
-        Transform after = heatmapButton != null ? heatmapButton.transform : template.transform;
-        copy.transform.SetSiblingIndex(after.GetSiblingIndex() + 1);
-
-        fullButton = copy.GetComponent<UnityEngine.UI.Button>();
-        fullButton.onClick = new UnityEngine.UI.Button.ButtonClickedEvent();   // drop the copied ToggleRays call
-        fullButton.onClick.AddListener(ToggleFullHighlight);
-
-        TextMeshProUGUI label = copy.GetComponentInChildren<TextMeshProUGUI>(true);
-        if (label != null) label.text = "Full";
-
-        UpdateFullButtonVisibility();
-    }
 
     private void UpdateFullButtonVisibility()
     {
@@ -3137,7 +3117,7 @@ public class Main : MonoBehaviour
 
         WireAnswerButtons();
         FindAllButtons();     // must follow WireAnswerButtons - see that method's note
-        CreateFullButton();
+        UpdateFullButtonVisibility();
 
         // Current order: Lesson 2, then the demo, then Lesson 1.
         // (TaskCommTestManager still exists but is not in the chain.)
