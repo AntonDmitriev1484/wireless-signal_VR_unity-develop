@@ -6,8 +6,10 @@ using UnityEngine;
 using System.Collections.Generic;
 using System;
 
+// A plain data class, not a MonoBehaviour: it is created with `new` by the thousand on every dataset
+// load, and a MonoBehaviour made that way makes Unity log a warning (with stack trace) each time.
 [System.Serializable]
-public class RayPathSet_v2: MonoBehaviour
+public class RayPathSet_v2
 {
     [HideInInspector] public int RxNum;
     [HideInInspector] public float PowerNum;

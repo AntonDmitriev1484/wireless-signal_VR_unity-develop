@@ -740,9 +740,9 @@ RectTransform:
   m_Children:
   - {fileID: 1913869484}
   - {fileID: 1035932848}
+  - {fileID: 730010001}
   - {fileID: 1888671823}
   - {fileID: 1539554410}
-  - {fileID: 730010001}
   - {fileID: 853662668}
   m_Father: {fileID: 8675742}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
@@ -2196,7 +2196,7 @@ MonoBehaviour:
   m_OnCullStateChanged:
     m_PersistentCalls:
       m_Calls: []
-  m_text: 3
+  m_text: Full
   m_isRightToLeft: 0
   m_fontAsset: {fileID: 11400000, guid: 8f586378b4e144a9851e7b34d9b748ee, type: 2}
   m_sharedMaterial: {fileID: 2180264, guid: 8f586378b4e144a9851e7b34d9b748ee, type: 2}
@@ -8948,7 +8948,7 @@ MonoBehaviour:
   m_OnCullStateChanged:
     m_PersistentCalls:
       m_Calls: []
-  m_text: 1
+  m_text: Paths
   m_isRightToLeft: 0
   m_fontAsset: {fileID: 11400000, guid: 8f586378b4e144a9851e7b34d9b748ee, type: 2}
   m_sharedMaterial: {fileID: 2180264, guid: 8f586378b4e144a9851e7b34d9b748ee, type: 2}
@@ -19272,7 +19272,6 @@ GameObject:
   serializedVersion: 6
   m_Component:
   - component: {fileID: 1590460117}
-  - component: {fileID: 1590460119}
   - component: {fileID: 1590460118}
   - component: {fileID: 1590460120}
   m_Layer: 0
@@ -19373,28 +19372,6 @@ MonoBehaviour:
   viz_color:
     serializedVersion: 2
     rgba: 4278190335
---- !u!114 &1590460119
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 1590460116}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: 0ca6652a2aa465147a4e2dfabe8de77f, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: 
-  RxNum: 0
-  PowerNum: 0
-  Interaction_Description: 
-  Total_Interactions_for_Path: 0
-  PathPositions: []
-  PathPositionsIdx: 0
-  TotalPowerNum: 0
-  PathPowers_dBm: []
-  SourceFile: 
-  ArrivalPower_dBm: NaN
 --- !u!114 &1590460120
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -20054,7 +20031,6 @@ GameObject:
   serializedVersion: 6
   m_Component:
   - component: {fileID: 1709896814}
-  - component: {fileID: 1709896813}
   - component: {fileID: 1709896817}
   - component: {fileID: 1709896818}
   m_Layer: 0
@@ -20064,28 +20040,6 @@ GameObject:
   m_NavMeshLayer: 0
   m_StaticEditorFlags: 0
   m_IsActive: 0
---- !u!114 &1709896813
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 1709896811}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: 0ca6652a2aa465147a4e2dfabe8de77f, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: 
-  RxNum: 0
-  PowerNum: 0
-  Interaction_Description: 
-  Total_Interactions_for_Path: 0
-  PathPositions: []
-  PathPositionsIdx: 0
-  TotalPowerNum: 0
-  PathPowers_dBm: []
-  SourceFile: 
-  ArrivalPower_dBm: NaN
 --- !u!4 &1709896814
 Transform:
   m_ObjectHideFlags: 0
@@ -20281,7 +20235,7 @@ MonoBehaviour:
   m_OnCullStateChanged:
     m_PersistentCalls:
       m_Calls: []
-  m_text: 2
+  m_text: Map
   m_isRightToLeft: 0
   m_fontAsset: {fileID: 11400000, guid: 8f586378b4e144a9851e7b34d9b748ee, type: 2}
   m_sharedMaterial: {fileID: 2180264, guid: 8f586378b4e144a9851e7b34d9b748ee, type: 2}

@@ -248,10 +248,13 @@ public class Main : MonoBehaviour
         }
     }
 
-    // True for a path loaded from the demo's full set (csvFile_Demo_full).
+    // True for a path loaded from the demo's full set (csvFile_Demo_full), or from any node's full
+    // set while multi-transmitter sources are in use (UseTransmitterSources).
     // ReferenceEquals: RayPathSet_v2 objects are made with `new`, which Unity's == reports as null.
     public bool IsFullPath(RayPathSet_v2 path) =>
-        !ReferenceEquals(path, null) && path.SourceFile == csvFile_Demo_full;
+        !ReferenceEquals(path, null) &&
+        (path.SourceFile == csvFile_Demo_full ||
+         (path.SourceFile != null && sourceFullFiles.Contains(path.SourceFile)));
 
     // ---- Read-only view of the main animation, for variants -----------------------------------
 
@@ -483,8 +486,24 @@ public class Main : MonoBehaviour
     }
 
     private bool CarriesMessage(int i) =>
-        !MessageOnFilteredPathsOnly ||
-        (loadedRaysPath != null && i < loadedRaysPath.Count && !IsFullPath(loadedRaysPath[i]));
+        !string.IsNullOrEmpty(MessageFor(i)) &&
+        (!MessageOnFilteredPathsOnly ||
+         (loadedRaysPath != null && i < loadedRaysPath.Count && !IsFullPath(loadedRaysPath[i])));
+
+    // The message path i carries: its transmitter's own message while multi-transmitter sources are
+    // in use (TransmitterSource.message, keyed by the file the path came from), else the one set by
+    // SetMessage.
+    private string MessageFor(int i)
+    {
+        if (sourceMessages.Count > 0 && loadedRaysPath != null && i < loadedRaysPath.Count)
+        {
+            string file = loadedRaysPath[i].SourceFile;
+            if (file != null && sourceMessages.TryGetValue(file, out string own)) return own;
+        }
+        return message;
+    }
+
+    private bool AnyMessage => !string.IsNullOrEmpty(message) || sourceMessages.Count > 0;
 
     // Reference distance for the arrival weighting in AddMessageToEndpoint.
     private const float MESSAGE_DISTANCE_REF = 15f;
@@ -520,7 +539,7 @@ public class Main : MonoBehaviour
 
         particle_text_objs = new GameObject[particles.Length];
 
-        if (string.IsNullOrEmpty(message)) return;
+        if (!AnyMessage) return;
 
         for (int i = 0; i < particles.Length; i++)
         {
@@ -547,7 +566,7 @@ public class Main : MonoBehaviour
             textObject.AddComponent<TextMeshPro>();
 
 
-        text.text = message;
+        text.text = MessageFor(idx);
         text.fontSize = message_fontsize;
         text.alignment = TextAlignmentOptions.Center;
         text.color = Color.white;   // fully opaque
@@ -602,7 +621,13 @@ public class Main : MonoBehaviour
     }
 
     // Message text that has arrived, keyed by the world position of the ray endpoint it arrived at.
-    private readonly Dictionary<Vector3, GameObject> messageAnchors = new Dictionary<Vector3, GameObject>();
+    // Keyed by endpoint AND message: two transmitters delivering different messages to the same
+    // receiver (Design_InterferenceTaskManager) each get their own text - stacked above the receiver
+    // when StackEndpointMessages is true, drawn on top of one another (overlapping) when false.
+    public bool StackEndpointMessages { get; set; } = true;
+    private readonly Dictionary<(Vector3, string), GameObject> messageAnchors = new Dictionary<(Vector3, string), GameObject>();
+    private readonly Dictionary<Vector3, int> messagesAtEndpoint = new Dictionary<Vector3, int>();
+    private const float MESSAGE_STACK_SPACING = 0.35f;   // m between stacked messages at one receiver
     private GameObject messageAnchorGrp;
 
     // Accumulate the message at a world position - the last point of a ray path.
@@ -625,12 +650,16 @@ public class Main : MonoBehaviour
             messageAnchorGrp = new GameObject("Message_Anchors_Group");
         }
 
-        if (!messageAnchors.TryGetValue(endpoint, out GameObject anchor) || anchor == null)
+        if (!messageAnchors.TryGetValue((endpoint, message), out GameObject anchor) || anchor == null)
         {
+            messagesAtEndpoint.TryGetValue(endpoint, out int stackIdx);
+            messagesAtEndpoint[endpoint] = stackIdx + 1;
+
             anchor = new GameObject("MessageAnchor");
             anchor.transform.SetParent(messageAnchorGrp.transform, false);
-            anchor.transform.position = endpoint + endpoint_text_translation;
-            messageAnchors[endpoint] = anchor;
+            float stackOffset = StackEndpointMessages ? MESSAGE_STACK_SPACING * stackIdx : 0f;
+            anchor.transform.position = endpoint + endpoint_text_translation + Vector3.up * stackOffset;
+            messageAnchors[(endpoint, message)] = anchor;
         }
 
         // ------------------------------------------------------------
@@ -701,6 +730,7 @@ public class Main : MonoBehaviour
         }
 
         messageAnchors.Clear();
+        messagesAtEndpoint.Clear();
     }
 
 
@@ -1371,9 +1401,9 @@ public class Main : MonoBehaviour
 
 
     // Changed to separate the heatmap data from the rx data.
-    void ReadDataFromCSVFile_Heatmap(string filename)
+    void ReadDataFromCSVFile_Heatmap(string filename, bool append = false)
     {
-        loadedHeatmapPath.Clear();
+        if (!append) loadedHeatmapPath.Clear();
 
         try
         {
@@ -1624,26 +1654,42 @@ public class Main : MonoBehaviour
                 Destroy(child.gameObject);
             }
         }
-        // Get the position from the first path's first position
-        RayPathSet_v2 rayPathFirst = markerPaths[0];
-        Vector3 startPosition = rayPathFirst.PathPositions[0];
-
-        // Instantiate the TxObj at the start position
-        GameObject startMark = Instantiate(TxObj, startPosition, Quaternion.identity, TxObjGrp.transform);
-
-        // Name the marker for easy identification
-        startMark.name = "Tx_Obj";
-
-        // keep Transmitter Surface Type as Opaque in the Inspector
-        if (startMark.GetComponent<Renderer>() != null)
+        // One marker per distinct transmitter position (one for an ordinary dataset; one per node
+        // with multi-transmitter sources). The first is kept as tx_obj for highlighting.
+        this.tx_obj = null;
+        HashSet<Vector3> placed = new HashSet<Vector3>();
+        foreach (RayPathSet_v2 path in markerPaths)
         {
-            startMark.GetComponent<Renderer>().material.SetFloat("_Surface", 0); // Uncomment if you want to set it programmatically
+            if (path.PathPositions.Count == 0) continue;
+            Vector3 startPosition = path.PathPositions[0];
+            if (!placed.Add(startPosition)) continue;
+
+            GameObject prefab = currentTransmitterModel == TransmitterModel.Phone && PhoneObj != null ? PhoneObj : TxObj;
+            GameObject startMark = Instantiate(prefab, startPosition, Quaternion.identity, TxObjGrp.transform);
+
+            // Name the marker for easy identification
+            startMark.name = placed.Count == 1 ? "Tx_Obj" : $"Tx_Obj_{placed.Count}";
+
+            if (prefab == PhoneObj)
+            {
+                StylePhoneMarker(startMark);
+            }
+            // keep Transmitter Surface Type as Opaque in the Inspector
+            else if (startMark.GetComponent<Renderer>() != null)
+            {
+                startMark.GetComponent<Renderer>().material.SetFloat("_Surface", 0);
+            }
+
+            //Book keeping for highlighting
+            if (this.tx_obj == null) this.tx_obj = startMark;
         }
-
-
-        //Book keeping for highlighting
-        this.tx_obj = startMark;
     }
+
+    // Which prefab MarkStartPoint_Tx spawns at each transmitter. Like SetReceiverModel, set it
+    // before the dataset is loaded.
+    public enum TransmitterModel { Default, Phone }
+    private TransmitterModel currentTransmitterModel = TransmitterModel.Default;
+    public void SetTransmitterModel(TransmitterModel model) => currentTransmitterModel = model;
 
 
 
@@ -1926,7 +1972,8 @@ public class Main : MonoBehaviour
         {
             if (rayPath.PathPositions.Count == 0) continue;
             Vector3 end = rayPath.PathPositions[rayPath.PathPositions.Count - 1];
-            if (!powers.ContainsKey(end)) powers[end] = rayPath.TotalPowerNum;
+            if (!powers.TryGetValue(end, out float current)) powers[end] = rayPath.TotalPowerNum;
+            else if (CombineHeatmapByMax) powers[end] = Mathf.Max(current, rayPath.TotalPowerNum);
         }
         return powers;
     }
@@ -1953,6 +2000,7 @@ public class Main : MonoBehaviour
     }
 
     public bool HeatmapShown => heatmap_obj != null;
+    public bool RaysShown => ray_objects != null;
 
     // Shows the heatmap if it is not already showing.
     public void ShowHeatmap()
@@ -2530,7 +2578,7 @@ public class Main : MonoBehaviour
             if (for_heatmap)
             {
                 // Just call a different version of the functions that load into loadedHeatmapPath
-                ReadDataFromCSVFile_Heatmap(fileName);
+                ReadDataFromCSVFile_Heatmap(fileName, append);
             }
             else
             {
@@ -2763,6 +2811,37 @@ public class Main : MonoBehaviour
     private UnityEngine.UI.Button fullButton;
 
     public void ToggleFullHighlight() => CurrentVariant.OnToggleFull(this);
+
+    // ---- Visualization button highlight -------------------------------------------------------
+    // Full / Paths / Map buttons are tinted yellow while their visualization is active (as the
+    // current variant defines it). Checked every frame so the tint follows changes made without a
+    // button press (variant swap, dataset reload, Restart). Awaited buttons are left to
+    // ApplyAwaitedHighlight.
+    private static readonly Color VIZ_ACTIVE_COLOR = new Color(1f, 0.85f, 0.1f, 1f);
+    private readonly Dictionary<UnityEngine.UI.Button, Color> vizButtonBaseColors =
+        new Dictionary<UnityEngine.UI.Button, Color>();
+
+    private void RefreshVizButtonHighlights()
+    {
+        SetVizButtonHighlight(fullButton, CurrentVariant.IsFullActive(this));
+        SetVizButtonHighlight(raysButton, CurrentVariant.IsRaysActive(this));
+        SetVizButtonHighlight(heatmapButton, CurrentVariant.IsHeatmapActive(this));
+    }
+
+    private void SetVizButtonHighlight(UnityEngine.UI.Button button, bool active)
+    {
+        if (button == null || button.targetGraphic == null) return;
+        if (awaitedButtons.Contains(button)) return;
+
+        if (!vizButtonBaseColors.TryGetValue(button, out Color baseColor))
+        {
+            baseColor = button.targetGraphic.color;
+            vizButtonBaseColors[button] = baseColor;
+        }
+
+        Color want = active ? VIZ_ACTIVE_COLOR : baseColor;
+        if (button.targetGraphic.color != want) button.targetGraphic.color = want;
+    }
 
     private void UpdateFullButtonVisibility()
     {
@@ -3014,6 +3093,13 @@ public class Main : MonoBehaviour
     private void StyleReceiverMarker(GameObject marker)
     {
         if (marker == null || currentReceiverModel != ReceiverModel.Phone) return;
+        StylePhoneMarker(marker);
+    }
+
+    // Scale and material for a spawned phone, used as a receiver or as a transmitter.
+    private void StylePhoneMarker(GameObject marker)
+    {
+        if (marker == null) return;
 
         marker.transform.localScale *= PHONE_RECEIVER_SCALE;
 
@@ -3148,6 +3234,7 @@ public class Main : MonoBehaviour
         UpdateParticles();
         CurrentVariant.OnUpdate(this);
 
+        RefreshVizButtonHighlights();
         if (highlightingAwaited) ApplyAwaitedHighlight();
 
         UpdateWaitTimer();
@@ -3491,7 +3578,7 @@ public class Main : MonoBehaviour
                     CarriesMessage(i))
                 {
                     AddMessageToEndpoint(
-                        message,
+                        MessageFor(i),
                         pathPositions[pathPositions.Count - 1],
                         (pathTotalLengths != null && i < pathTotalLengths.Length) ? pathTotalLengths[i] : 0f);
                 }
@@ -3622,7 +3709,7 @@ public class Main : MonoBehaviour
         showFullPaths = fileName == csvFile_Demo_full;
         showFilteredPaths = fileName == csvFile_Demo;
 
-        LoadDataSets(fileName, new[] { fileName }, heatmapFileName, null);
+        LoadDataSets(fileName, new[] { fileName }, new[] { heatmapFileName }, null);
     }
 
     // Shows any combination of the demo's two path sets. Enabled sets are merged into the main
@@ -3633,13 +3720,30 @@ public class Main : MonoBehaviour
         showFilteredPaths = filtered;
 
         List<string> files = new List<string>();
-        if (full) files.Add(csvFile_Demo_full);
-        if (filtered) files.Add(csvFile_Demo);
+        List<string> heatmaps = new List<string>();
+        List<RayPathSet_v2> markerPaths = new List<RayPathSet_v2>();
 
-        List<RayPathSet_v2> markerPaths = LoadPathsSeparately(csvFile_Demo);
+        if (transmitterSources != null)
+        {
+            // Every node's paths; markers from every node's filtered set (one Tx per node).
+            foreach (TransmitterSource src in transmitterSources)
+            {
+                if (full) files.Add(src.full);
+                if (filtered) files.Add(src.filtered);
+                heatmaps.Add(src.heatmap);
+                markerPaths.AddRange(LoadPathsSeparately(src.filtered));
+            }
+        }
+        else
+        {
+            if (full) files.Add(csvFile_Demo_full);
+            if (filtered) files.Add(csvFile_Demo);
+            heatmaps.Add(csvFile_Demo_heatmap);
+            markerPaths = LoadPathsSeparately(csvFile_Demo);
+        }
 
         string label = files.Count > 0 ? string.Join("+", files) : "(no demo paths)";
-        LoadDataSets(label, files.ToArray(), csvFile_Demo_heatmap, markerPaths);
+        LoadDataSets(label, files.ToArray(), heatmaps.ToArray(), markerPaths);
     }
 
     // Point the demo's path sets at <prefix>_filtered / <prefix>_full / <prefix>_heatmap (e.g.
@@ -3672,6 +3776,60 @@ public class Main : MonoBehaviour
         SetDemoPaths(showFullPaths, showFilteredPaths);
     }
 
+    // ---- Multi-transmitter sources ----------------------------------------------------------
+    // Several transmitters at once (Design_InterferenceTaskManager): each node has its own
+    // filtered and full path files and its own message; all are merged into the one main animation
+    // (so Play runs every node together, and the variants' Full / Paths / Map highlights apply to
+    // all of them), and their heatmap files are merged into one heatmap, where a receiver cell
+    // keeps the strongest of the nodes' values (CombineHeatmapByMax).
+    public struct TransmitterSource
+    {
+        public string filtered, full, heatmap, message;
+        public TransmitterSource(string filtered, string full, string heatmap, string message)
+        {
+            this.filtered = filtered; this.full = full; this.heatmap = heatmap; this.message = message;
+        }
+    }
+
+    private List<TransmitterSource> transmitterSources;              // null = the demo files
+    private readonly HashSet<string> sourceFullFiles = new HashSet<string>();
+    private readonly Dictionary<string, string> sourceMessages = new Dictionary<string, string>();
+
+    public bool UsingTransmitterSources => transmitterSources != null;
+
+    // More than one transmitter feeds the heatmap: a cell takes the max of its current power and
+    // each arriving value, so the nodes do not overwrite each other.
+    public bool CombineHeatmapByMax => transmitterSources != null && transmitterSources.Count > 1;
+
+    // Load the given transmitters (with the current Full / Filtered toggles). Null or empty goes
+    // back to the demo files.
+    public void UseTransmitterSources(IList<TransmitterSource> sources)
+    {
+        sourceFullFiles.Clear();
+        sourceMessages.Clear();
+
+        if (sources == null || sources.Count == 0)
+        {
+            transmitterSources = null;
+        }
+        else
+        {
+            transmitterSources = new List<TransmitterSource>(sources);
+            foreach (TransmitterSource src in transmitterSources)
+            {
+                sourceFullFiles.Add(src.full);
+                if (!string.IsNullOrEmpty(src.message))
+                {
+                    sourceMessages[src.filtered] = src.message;
+                    sourceMessages[src.full] = src.message;
+                }
+            }
+        }
+
+        SetDemoPaths(showFullPaths, showFilteredPaths);
+        RebuildParticleTexts();
+    }
+
     public void ToggleFullPaths() => SetDemoPaths(!showFullPaths, showFilteredPaths);
     public void ToggleFilteredPaths() => SetDemoPaths(showFullPaths, !showFilteredPaths);
 
@@ -3688,7 +3846,7 @@ public class Main : MonoBehaviour
 
     // Loads pathFiles (merged, in order) plus one heatmap and rebuilds everything that depends on
     // the loaded paths. markerPaths, if given, places the Tx/Rx markers instead of the loaded paths.
-    private void LoadDataSets(string label, string[] pathFiles, string heatmapFileName, List<RayPathSet_v2> markerPaths)
+    private void LoadDataSets(string label, string[] pathFiles, string[] heatmapFileNames, List<RayPathSet_v2> markerPaths)
     {
         bool heatmapWasShown = heatmap_obj != null;
         bool raysWereShown = ray_objects != null;
@@ -3712,7 +3870,14 @@ public class Main : MonoBehaviour
             for (int k = before; k < loadedRaysPath.Count; k++)
                 loadedRaysPath[k].SourceFile = pathFiles[f];
         }
-        GetData(heatmapFileName, true);
+        loadedHeatmapPath.Clear();
+        for (int f = 0; f < heatmapFileNames.Length; f++)
+        {
+            int before = loadedHeatmapPath.Count;
+            GetData(heatmapFileNames[f], true, append: true);
+            for (int k = before; k < loadedHeatmapPath.Count; k++)
+                loadedHeatmapPath[k].SourceFile = heatmapFileNames[f];
+        }
 
 
         MarkStartPoint_Tx();

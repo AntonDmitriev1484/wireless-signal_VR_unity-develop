@@ -16,6 +16,11 @@
  *      one listed ahead of it. Paths of equal length (ties, up to float noise) therefore still
  *      apply in the listed order, and each receiver always ends on its final RSS_dBm.
  *
+ *  Several transmitters (Main.CombineHeatmapByMax, e.g. the interference step): every node's
+ *  heatmap paths are merged. The listed-order rule applies per node and receiver, and a receiver
+ *  takes the max of its current power and each arriving RSS_dBm_path_arrival, so the nodes do not
+ *  overwrite one another.
+ *
  *  The clock runs only while the rays play (it stops while paused). The heatmap appears when
  *  Play is first pressed, stays up after the animation completes, and Restart (or T) puts every
  *  receiver back to -120 dBm. Loading another dataset starts over.
@@ -49,6 +54,7 @@ public class Main4 : Main2
     private bool started;                           // Play pressed since the last reset
     private bool dirty;                             // powers changed since the last upload
     private int builtForVersion = -1;
+    private bool combineByMax;                      // several transmitters share the heatmap
 
     public override void OnUpdate(Main main)
     {
@@ -69,7 +75,10 @@ public class Main4 : Main2
         while (nextArrival < arrivals.Count && arrivals[nextArrival].time <= elapsed)
         {
             Arrival a = arrivals[nextArrival++];
-            powers[a.rx] = a.power;
+            float current = powers[a.rx];
+            powers[a.rx] = combineByMax && !float.IsNaN(current) && current != UnreachedPower_dBm
+                ? Mathf.Max(current, a.power)
+                : a.power;
             dirty = true;
         }
 
@@ -117,10 +126,12 @@ public class Main4 : Main2
     {
         IReadOnlyList<RayPathSet_v2> paths = main.HeatmapPaths;
         float speed = main.PropagationSpeed;
+        combineByMax = main.CombineHeatmapByMax;
 
         arrivals = new List<Arrival>(paths.Count);
         powers = new Dictionary<Vector3, float>();
-        Dictionary<Vector3, float> lastTimeAtRx = new Dictionary<Vector3, float>();
+        // Per transmitter (heatmap file) and receiver: each node's paths keep their own order.
+        Dictionary<(string, Vector3), float> lastTimeAtRx = new Dictionary<(string, Vector3), float>();
 
         for (int p = 0; p < paths.Count; p++)
         {
@@ -136,8 +147,8 @@ public class Main4 : Main2
             float time = speed > 0f ? length / speed : 0f;
 
             // Never before the path listed ahead of it for the same receiver.
-            if (lastTimeAtRx.TryGetValue(rx, out float previous)) time = Mathf.Max(time, previous);
-            lastTimeAtRx[rx] = time;
+            if (lastTimeAtRx.TryGetValue((path.SourceFile, rx), out float previous)) time = Mathf.Max(time, previous);
+            lastTimeAtRx[(path.SourceFile, rx)] = time;
 
             float power = float.IsNaN(path.ArrivalPower_dBm) ? path.TotalPowerNum : path.ArrivalPower_dBm;
 

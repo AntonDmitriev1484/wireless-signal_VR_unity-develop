@@ -61,4 +61,10 @@ public class MainVariant
     // highlights the full path set.
     public virtual bool HasFullToggle => false;
     public virtual void OnToggleFull(Main main) { }
+
+    // Whether each visualization is currently "on", for highlighting its menu button yellow.
+    // Default: the static rays / heatmap are drawn; no Full toggle.
+    public virtual bool IsRaysActive(Main main) => main.RaysShown;
+    public virtual bool IsHeatmapActive(Main main) => main.HeatmapShown;
+    public virtual bool IsFullActive(Main main) => false;
 }

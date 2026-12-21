@@ -39,6 +39,7 @@ public class Main2 : MainVariant
     }
 
     public override bool HasFullToggle => true;
+    public override bool IsFullActive(Main main) => FullOpaque;
 
     public override void OnToggleFull(Main main)
     {

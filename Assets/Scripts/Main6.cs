@@ -68,6 +68,9 @@ public class Main6 : Main5
 
     public override float GetHeatmapAlpha(Main main) => HeatmapOpaque ? 1f : FADED_HEATMAP_ALPHA;
 
+    public override bool IsRaysActive(Main main) => RaysOpaque;
+    public override bool IsHeatmapActive(Main main) => HeatmapOpaque;
+
     public override bool OnToggleRays(Main main)
     {
         RaysOpaque = !RaysOpaque;
