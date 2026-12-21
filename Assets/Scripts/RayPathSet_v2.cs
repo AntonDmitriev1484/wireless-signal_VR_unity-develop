@@ -22,7 +22,7 @@ public class RayPathSet_v2
     // New CSV layout only: power (dBm) at each point of PathPositions - Tx, every
     // interaction, then Rx. Empty for files in the old layout.
     [HideInInspector] public List<float> PathPowers_dBm = new List<float>();
-    // CSV file (no extension) this path was loaded from, so variants can treat sets differently.
+    // CSV file (no extension) this path was loaded from, so full and filtered sets (and each transmitter) can be told apart.
     [HideInInspector] public string SourceFile;
     // Heatmap CSVs only: RSS_dBm_path_arrival - the receiver's RSS once this path (and the ones
     // listed before it for the same receiver) has arrived. NaN when the column is absent.

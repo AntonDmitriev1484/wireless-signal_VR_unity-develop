@@ -11,10 +11,11 @@ and file paths are given for every screen).
 
 | Part | File |
 |---|---|
-| Host component, demo | [Main.cs](Main.cs) (`DemoTaskManager` is a nested class) |
-| Lesson 1 | [Task1Manager.cs](Task1Manager.cs) |
-| Lesson 2 | [Task2Manager.cs](Task2Manager.cs) |
-| Manager contract | [ITaskManager.cs](ITaskManager.cs) |
+| Manager chain, Next / Back | [Game.cs](Game.cs) |
+| Demo | [TaskManagers/DemoTaskManager.cs](TaskManagers/DemoTaskManager.cs) |
+| Lesson 1 | [TaskManagers/Task1Manager.cs](TaskManagers/Task1Manager.cs) |
+| Lesson 2 | [TaskManagers/Task2Manager.cs](TaskManagers/Task2Manager.cs) |
+| Manager contract | [TaskManagers/ITaskManager.cs](TaskManagers/ITaskManager.cs) |
 | Temporary particle animations | [MoveTempParticles.cs](MoveTempParticles.cs) |
 | Option markers and letter badges | [CandidateMarkers.cs](CandidateMarkers.cs) |
 | Receiver rings | [ObjectHighlighter.cs](ObjectHighlighter.cs) |
@@ -26,7 +27,7 @@ and file paths are given for every screen).
 
 ### 1.1 Manager chain
 
-One `ITaskManager` is active at a time, held in `Main.CurrentTaskManager`. When a
+One `ITaskManager` is active at a time, held in `Game.CurrentTaskManager`. When a
 manager reports `IsComplete`, `ButtonNext()` swaps in the next one:
 
 ```
@@ -621,7 +622,7 @@ and paused — and enters `Complete`.
 
 ## 5. Session logging — `TrialLog`
 
-Started from `Main.Start()`, written when Lesson 2 reaches `Complete` (and again
+Started from `Game.Start()`, written when Lesson 2 reaches `Complete` (and again
 from `OnApplicationQuit` as a safety net for a run that ends early). Both files land in
 `<game root>/Trials` — the project folder in the editor, the folder holding the executable in a
 build. Times are Unix epoch seconds to millisecond resolution; the filename stamp is local time.

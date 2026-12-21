@@ -73,7 +73,10 @@ public class Task2Manager : ITaskManager
         Complete
     }
 
+    private readonly Game game;
     private readonly Main m;
+    private readonly DataLoader data;
+    private readonly GameUI ui;
 
     private State state = State.T1_Start;
     private bool pendingRender = true;
@@ -103,11 +106,14 @@ public class Task2Manager : ITaskManager
 
     public bool IsComplete => complete;
 
-    public Task2Manager(Main m)
+    public Task2Manager(Game game)
     {
-        this.m = m;
+        this.game = game;
+        m = game.Main;
+        data = game.Data;
+        ui = game.UI;
 
-        GameObject[] btnObjs = m.AnswerButtons;
+        GameObject[] btnObjs = ui.AnswerButtons;
         for (int i = 0; i < 4; i++)
         {
             buttons[i] = btnObjs[i].GetComponent<Button>();
@@ -126,7 +132,7 @@ public class Task2Manager : ITaskManager
         // SetMessage must precede SetCurrentDataSet: the particle text objects are built during
         // particle initialisation.
         m.SetMessage("Hey want to hang out tonight?");
-        m.SetCurrentDataSet(COMM_SINGLE);
+        data.SetCurrentDataSet(COMM_SINGLE);
     }
 
     private void ValidateDatasets()
@@ -205,7 +211,7 @@ public class Task2Manager : ITaskManager
         StopTempAnimations();
         ClearCandidateCubes();
         ClearButtonHighlights();
-        m.Highlighter?.ClearAllHighlights();
+        game.Highlighter?.ClearAllHighlights();
         m.ClearHeatmap();
 
         if (s.state <= State.T1_YouText)
@@ -214,7 +220,7 @@ public class Task2Manager : ITaskManager
             // there, and EnterInterference had parked it.
             m.ShowAllMovingRays();
             m.SetMessage("Hey want to hang out tonight?");
-            m.SetCurrentDataSet(COMM_SINGLE);
+            data.SetCurrentDataSet(COMM_SINGLE);
         }
         else
         {
@@ -292,7 +298,6 @@ public class Task2Manager : ITaskManager
                     char chosen = LETTERS[selected];
                     bool correct = chosen == CORRECT;
                     attempt++;
-                    m.LogAnswer($"Lesson2: interference attempt {attempt} answer {chosen} -> {(correct ? "correct" : "incorrect")}");
                     TrialLog.Answer(nameof(Task2Manager), QUESTION_NAME, 0, chosen, true);
 
                     // Ask them to talk through it before showing whether it was right.
@@ -359,12 +364,12 @@ public class Task2Manager : ITaskManager
                 break;
 
             case State.T1_Texting:
-                SetText(Main.HighlightSubstrings(
+                SetText(GameUI.HighlightSubstrings(
                             "When you're texting your friend over the internet, your phone sends and receives signals from the router!",
                             new List<string> { "friend", "internet", "router" },
                             COLOR_FRIEND));
 
-                h = m.Highlighter;
+                h = game.Highlighter;
                 if (h == null) return;
 
                 h.ClearAllHighlights();
@@ -373,7 +378,7 @@ public class Task2Manager : ITaskManager
                 break;
 
             case State.T1_FriendTexts:
-                h = m.Highlighter;
+                h = game.Highlighter;
                 if (h == null) return;
 
                 h.ClearAllHighlights();
@@ -392,12 +397,12 @@ public class Task2Manager : ITaskManager
             case State.T2_SameRoom:
 
                 // "friend" is tinted to match the green their signal is drawn in.
-                SetText(Main.HighlightSubstrings(
+                SetText(GameUI.HighlightSubstrings(
                     "What happens when you and your friend are both texting while in the same room?",
                     new List<string> { "friend" },
                     COLOR_FRIEND));
                 
-                h = m.Highlighter;
+                h = game.Highlighter;
                 if (h == null) return;
 
                 h.ClearAllHighlights();
@@ -407,7 +412,7 @@ public class Task2Manager : ITaskManager
 
             case State.T2_BothTransmit:
                 
-                SetText(Main.HighlightSubstrings(
+                SetText(GameUI.HighlightSubstrings(
                     "What if both your phones transmit at the same time?" +
                     "\n\nYou send \"Hello\", your friend sends \"Goodbye\"",
                     new List<string> { "friend" },
@@ -442,7 +447,7 @@ public class Task2Manager : ITaskManager
 
                 // Next is locked for the first few seconds, so the screen cannot be clicked past
                 // before anything has been said.
-                m.WaitTimer(EXPLAIN_SECONDS);
+                ui.WaitTimer(EXPLAIN_SECONDS);
                 break;
 
             case State.T2_Explain:
@@ -521,7 +526,7 @@ public class Task2Manager : ITaskManager
     // has already dropped the previous answer's ring: the marker it was keyed on no longer exists.
     private void HighlightActiveReceiver()
     {
-        ObjectHighlighter h = m.Highlighter;
+        ObjectHighlighter h = game.Highlighter;
         if (h == null) return;
 
         h.ClearAllHighlights();
@@ -550,7 +555,7 @@ public class Task2Manager : ITaskManager
         StopTempAnimations();
 
         m.SetMessage("Hey want to hang out tonight?");
-        m.WaitPlay();
+        ui.WaitPlay();
     }
 
     // Beat 2 - your phone answers, so the same paths run in reverse. Gated the same way.
@@ -558,12 +563,12 @@ public class Task2Manager : ITaskManager
     {
         StopTempAnimations();
 
-        tempYou = m.SpawnTempParticles(MoveTempParticles.ReversePaths(m.LoadedRaysPath), COLOR_YOU);
+        tempYou = m.SpawnTempParticles(MoveTempParticles.ReversePaths(data.LoadedRaysPath), COLOR_YOU);
         if (tempYou == null) return;
 
         // This is the text the particles carry - the narration lives in the QA panel instead.
         tempYou.SetMessage("Yeah sure, lets hang out at 8?");
-        m.WaitPlay();
+        ui.WaitPlay();
     }
 
     // ------------------------------------------------------------------
@@ -585,10 +590,10 @@ public class Task2Manager : ITaskManager
 
         // Drop highlights first: SetCurrentDataSet destroys the Rx markers, and ObjectHighlighter
         // keeps its circles keyed on those GameObjects - stale keys leave frozen circles on screen.
-        m.Highlighter?.ClearAllHighlights();
+        game.Highlighter?.ClearAllHighlights();
 
         if (!m.RaysPaused) m.RayPlayPause();   // keep the (hidden) main animation idle
-        m.SetCurrentDataSet(condition);
+        data.SetCurrentDataSet(condition);
         m.HideAllMovingRays();
 
         // Build the two uplink animations immediately, so a live MoveTempParticles instance exists
@@ -608,7 +613,7 @@ public class Task2Manager : ITaskManager
     // they turn rays on later, ToggleRays() already delegates to the live animations.
     private void SyncRaysToPhoneAnimations()
     {
-        if (!m.AreRaysShown) return;
+        if (!m.RaysShown) return;
 
         m.HideMainRays();
         MoveTempParticles.ShowRaysAll();
@@ -618,10 +623,10 @@ public class Task2Manager : ITaskManager
     {
         StopTempAnimations();
 
-        tempYou = m.SpawnTempParticles(MoveTempParticles.ReversePaths(m.PathsForRx(RX_YOU)), COLOR_YOU);
+        tempYou = m.SpawnTempParticles(MoveTempParticles.ReversePaths(data.PathsForRx(RX_YOU)), COLOR_YOU);
         if (tempYou != null) tempYou.SetMessage(MSG_YOU);
 
-        tempFriend = m.SpawnTempParticles(MoveTempParticles.ReversePaths(m.PathsForRx(RX_FRIEND)), COLOR_FRIEND);
+        tempFriend = m.SpawnTempParticles(MoveTempParticles.ReversePaths(data.PathsForRx(RX_FRIEND)), COLOR_FRIEND);
         if (tempFriend != null)
         {
             tempFriend.SetMessage(MSG_FRIEND);
@@ -638,7 +643,7 @@ public class Task2Manager : ITaskManager
         // Both phones are built paused. WaitPlay highlights Play/Restart and locks Next until one is
         // pressed, so nobody can skip past "What if both your phones transmit at the same time?"
         // without actually watching the two messages collide.
-        m.WaitPlay();
+        ui.WaitPlay();
     }
 
     // Turn taking, turn 1 - your phone transmits. Built paused and gated by WaitPlay, so Play sends
@@ -649,7 +654,7 @@ public class Task2Manager : ITaskManager
     {
         StopTempAnimations();
 
-        tempYou = m.SpawnTempParticles(MoveTempParticles.ReversePaths(m.PathsForRx(RX_YOU)), COLOR_YOU);
+        tempYou = m.SpawnTempParticles(MoveTempParticles.ReversePaths(data.PathsForRx(RX_YOU)), COLOR_YOU);
         if (tempYou == null) return;
 
         tempYou.SetMessage(MSG_YOU);
@@ -659,7 +664,7 @@ public class Task2Manager : ITaskManager
         tempYou.OnComplete += HandleYourTurnComplete;
 
         SyncRaysToPhoneAnimations();
-        m.WaitPlay(releaseOnPlayPress: false);
+        ui.WaitPlay(releaseOnPlayPress: false);
     }
 
     // Your phone's message has arrived; let the participant move on to the friend's turn.
@@ -667,7 +672,7 @@ public class Task2Manager : ITaskManager
     {
         if (tempYou != null) tempYou.OnComplete -= HandleYourTurnComplete;
 
-        m.ReleaseWaitPlay();
+        ui.ReleaseWaitPlay();
     }
 
     // Turn taking, turn 2 - the friend's phone transmits, entered on Next.
@@ -677,7 +682,7 @@ public class Task2Manager : ITaskManager
         // from a clean router.
         StopTempAnimations();
 
-        tempFriend = m.SpawnTempParticles(MoveTempParticles.ReversePaths(m.PathsForRx(RX_FRIEND)), COLOR_FRIEND);
+        tempFriend = m.SpawnTempParticles(MoveTempParticles.ReversePaths(data.PathsForRx(RX_FRIEND)), COLOR_FRIEND);
         if (tempFriend == null) return;
 
         // No raised offset any more - with the router reset between turns there is nothing below to
@@ -685,7 +690,7 @@ public class Task2Manager : ITaskManager
         tempFriend.SetMessage(MSG_FRIEND);
 
         SyncRaysToPhoneAnimations();
-        m.WaitPlay();
+        ui.WaitPlay();
     }
 
     private void StopTempAnimations()
@@ -702,7 +707,7 @@ public class Task2Manager : ITaskManager
     // ------------------------------------------------------------------
     private void BuildCubeMaterials()
     {
-        Material[] src = m.OptionMaterials;
+        Material[] src = game.OptionMaterials;
 
         cubeMats = new Material[4];
         cubeSelectedMats = new Material[4];
@@ -716,7 +721,7 @@ public class Task2Manager : ITaskManager
         }
     }
 
-    private Color OptionColor(int i) => CandidateMarkers.OptionColor(m.OptionMaterials[i]);
+    private Color OptionColor(int i) => CandidateMarkers.OptionColor(game.OptionMaterials[i]);
 
     private void SpawnCandidateCubes()
     {
@@ -727,7 +732,7 @@ public class Task2Manager : ITaskManager
             string cond = InterferenceCondition(LETTERS[i]);
 
             // The Friend is Rx_Number 2; its endpoint is where that option would move them to.
-            if (!CandidateMarkers.TryReadRxPosition(cond, RX_FRIEND, out Vector3 pos))
+            if (!DataLoader.TryReadRxPosition(cond, RX_FRIEND, out Vector3 pos))
             {
                 Debug.LogError($"Task2Manager: could not read Friend position from {cond}");
                 continue;
@@ -736,7 +741,7 @@ public class Task2Manager : ITaskManager
             //candidateCubes[i] = CandidateMarkers.SpawnCube(pos, cubeMats[i], $"Candidate_{cond}");
 
             candidateBadges[i] = CandidateMarkers.SpawnBadge(
-                pos, LETTERS[i], OptionColor(i), m.OptionMaterials[i], $"Badge_{cond}");
+                pos, LETTERS[i], OptionColor(i), game.OptionMaterials[i], $"Badge_{cond}");
         }
     }
 
@@ -768,7 +773,7 @@ public class Task2Manager : ITaskManager
     // ------------------------------------------------------------------
     private void HighlightBothPhones()
     {
-        ObjectHighlighter h = m.Highlighter;
+        ObjectHighlighter h = game.Highlighter;
         if (h == null) return;
 
         h.ClearAllHighlights();
@@ -785,7 +790,7 @@ public class Task2Manager : ITaskManager
         ClearCandidateCubes();
         ClearButtonHighlights();
 
-        m.Highlighter?.ClearAllHighlights();
+        game.Highlighter?.ClearAllHighlights();
 
         // Restore what the following managers expect: main particles visible and paused.
         m.ShowAllMovingRays();
@@ -799,13 +804,13 @@ public class Task2Manager : ITaskManager
     // ------------------------------------------------------------------
     private void SetText(string text)
     {
-        var t = m.QuestionText;
+        var t = ui.QuestionText;
         if (t != null) t.text = text;
     }
 
     private void ShowButtons(int count)
     {
-        GameObject[] objs = m.AnswerButtons;
+        GameObject[] objs = ui.AnswerButtons;
         for (int i = 0; i < 4; i++)
             if (objs[i] != null) objs[i].SetActive(i < count);
     }

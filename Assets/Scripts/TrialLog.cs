@@ -59,8 +59,6 @@ public static class TrialLog
 
     public static double Now => (DateTime.UtcNow - UNIX_EPOCH).TotalSeconds;
 
-    public static bool SessionStarted => sessionStarted;
-
     // Start of the run. Everything logged before this is discarded, so a domain reload in the editor
     // cannot leak the previous play session's events into this one.
     public static void BeginSession()

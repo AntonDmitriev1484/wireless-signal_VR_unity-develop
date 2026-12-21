@@ -1,13 +1,13 @@
 /*
  *  DesignRecorder: researcher tool that records the WiViz design-study clips.
  *
- *  In Play mode press F8. For each clip below it sets the variant and path sets, shows power as
+ *  In Play mode press F8. For each clip below it sets the path sets, shows power as
  *  colour, hides the CrosshairCanvas, puts the camera back at its start pose, starts the animation and writes CLIP_SECONDS
  *  of frames (at FPS, using Time.captureFramerate so timing is exact however slowly frames are
  *  saved) to <project>/Recordings/<clip>/frame_00000.png. Convert the frames to video/GIF
  *  afterwards (e.g. with ffmpeg). Press F8 again to stop early.
  *
- *  Added by Main.Start next to the DesignMenu.
+ *  Added by Game.Start next to the DesignMenu.
  */
 
 using System.Collections;
@@ -25,22 +25,19 @@ public class DesignRecorder : MonoBehaviour
     {
         public string name;
         public bool full, filtered;
-        public int variant;     // index into Main.Variants
-        public Clip(string name, bool full, bool filtered, int variant)
-        { this.name = name; this.full = full; this.filtered = filtered; this.variant = variant; }
+        public Clip(string name, bool full, bool filtered)
+        { this.name = name; this.full = full; this.filtered = filtered; }
     }
 
     private static readonly Clip[] Clips =
     {
-        new Clip("filtered_only",              false, true, 0),  // Main
-        new Clip("mixed",                      true,  true, 1),  // Main2
-        new Clip("mixed_animate_rays",         true,  true, 2),  // Main3
-        new Clip("mixed_animate_heatmap",      true,  true, 3),  // Main4
-        new Clip("mixed_animate_rays_heatmap", true,  true, 4),  // Main5
-        new Clip("full",                       true,  true, 0),  // Main
+        new Clip("filtered_only", false, true),
+        new Clip("mixed",         true,  true),
+        new Clip("full_only",     true,  false),
     };
 
     private Main main;
+    private DataLoader data;
     private Transform player, cam;
     private Vector3 playerPos, camLocalPos;
     private Quaternion playerRot, camLocalRot;
@@ -49,14 +46,15 @@ public class DesignRecorder : MonoBehaviour
     private bool crosshairWasActive;
     private bool posing;
 
-    public void Initialize(Main main)
+    public void Initialize(Main main, DataLoader data)
     {
         this.main = main;
+        this.data = data;
         GameObject p = GameObject.Find("Player");
         if (p == null) return;
         player = p.transform;
         cam = player.Find("Camera");
-        // Called from Main.Start, before any Update: this is the scene's start pose.
+        // Called from Game.Start, before any Update: this is the scene's start pose.
         playerPos = player.position;
         playerRot = player.rotation;
         if (cam != null) { camLocalPos = cam.localPosition; camLocalRot = cam.localRotation; }
@@ -86,12 +84,10 @@ public class DesignRecorder : MonoBehaviour
 
         foreach (Clip clip in Clips)
         {
-            Debug.Log($"[DesignRecorder] {clip.name}: full={clip.full} filtered={clip.filtered} variant={Main.Variants[clip.variant].Name}");
+            Debug.Log($"[DesignRecorder] {clip.name}: full={clip.full} filtered={clip.filtered}");
 
-            main.SetVariant(clip.variant);
             main.SetParticleRenderMode(Main.ParticleRenderMode.Color);
-            main.SetDemoPaths(clip.full, clip.filtered);   // reloads; animation paused at the router
-            if (main.HeatmapShown) main.ClearHeatmap();    // only the animated-heatmap variants show it
+            data.SetDemoPaths(clip.full, clip.filtered);   // reloads; animation paused at the router
             ApplyStartPose();
 
             for (int i = 0; i < SETTLE_FRAMES; i++) yield return null;

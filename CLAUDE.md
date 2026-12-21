@@ -1,0 +1,87 @@
+# CLAUDE.md
+
+## Project Overview
+WiViz: a VR research app that shows how a WiFi signal travels through a room. Particles follow
+ray-traced paths from a transmitter to receivers, text above the receiver grows as paths arrive,
+and a heatmap shows received signal strength. Participants work through task managers (lessons
+or design-study steps) driven by a Q&A panel.
+[TODO: study goal, who the participants are, what is being measured]
+
+## Tech Stack
+- **Engine:** Unity 6000.0.26f1, URP. C#, a single Assembly-CSharp.
+- **Input:** Input System. `Controls.cs` is generated from `Controls.inputactions`, so don't edit it.
+- **UI:** uGUI world-space canvases (PanelMain, PanelQA) and TextMeshPro.
+- **Data:** ray-path and heatmap CSVs in `Assets/Resources/` (see DataLoader's header for the layouts).
+- **Logs:** `TrialLog` writes `Trials/Trial_<date>_answers.json` and `Trials/Trial_<date>_viz_usage.json`.
+- [TODO: target headset / build platform, the tool that generates the CSVs]
+
+## Architecture
+Three layers, kept apart. Game → Main is one-way: Main never knows about Game or task managers.
+
+```
+Game (MonoBehaviour)                    gameplay: session state, manager chain, Next/Back/Answer
+├── GameUI (plain class)                Q&A panel, WaitPlay/WaitTimer gates, menu button highlights
+├── ObjectHighlighter                   highlight rings
+├── DesignMenu / DesignRecorder         researcher tools (R menu, F8 clip recorder)
+└── CurrentTaskManager : ITaskManager   one active at a time; see TaskManagers/
+      Design_DemoTaskManager -> Design_MaterialTaskManager
+        -> Design_CommunicationTaskManager -> Design_InterferenceTaskManager   (useDesignStudyManagers)
+      DemoTaskManager -> Task1Manager -> Task2Manager                         (lesson chain)
+
+Main (MonoBehaviour)                    rendering only: particles, message text, heatmap,
+                                        Tx/Rx markers, ray lines. Holds NO game state.
+DataLoader (MonoBehaviour)              CSV parsing + what is loaded; fires DataLoaded,
+                                        Main rebuilds its visuals in response.
+```
+
+- All three components sit on the `RayParticles` GameObject in `Assets/Scenes/TestScene.unity`.
+- A task manager takes a `Game` and uses `game.Main`, `game.Data`, `game.UI`, `game.Highlighter`
+  and `game.OptionMaterials`.
+- Data flow: a manager calls `Data.SetCurrentDataSet(...)` / `SetDemoPaths(...)`. DataLoader then
+  fires `DataLoaded` and Main redraws. Loading never starts playback.
+- Main → Game events: `TransportPressed` (Play/Restart; it releases WaitPlay) and
+  `OnAllRaysCompleted`.
+- Menu buttons are found at runtime from their persistent onClick target (Main or Game), not
+  wired in the Inspector.
+
+```
+Assets/Scripts/
+  Game.cs  GameUI.cs  Main.cs  DataLoader.cs  RayPathSet_v2.cs
+  TaskManagers/      ITaskManager + one file per manager
+  MoveTempParticles.cs  CandidateMarkers.cs  DesignSceneObjects.cs  TrialLog.cs  ...
+  STUDY_FLOW.md      screen-by-screen script of the study
+```
+
+## Conventions
+- One task manager per file in `TaskManagers/`. Each manager has a `State` enum, and `DoState()`
+  renders the current state.
+- New behaviour goes in the layer it belongs to: drawing in Main, loading in DataLoader, flow and
+  text in Game or a task manager.
+- [TODO: naming rules, comment style, branch/commit rules]
+
+## Game Design Context
+- Full button: full paths. Paths button: filtered (strongest) paths. Map button: heatmap. The
+  buttons switch each layer between opaque and faded; they never hide it. The heatmap is always
+  on.
+- Colour and opacity follow path power. The colour scale's floor is fixed from `demo_filtered`.
+- [TODO: what each design-study step should teach, and the correct answers that live in code]
+
+## Common Tasks
+### Add a task manager
+1. Create `TaskManagers/<Name>TaskManager.cs` implementing `ITaskManager`, with a constructor
+   that takes `Game`.
+2. Add it to `Game.NextManager`, and also to `Game.PreviousDesignManager` for the design chain.
+3. Give it any data files in `Assets/Resources/` and load them through `game.Data`.
+4. Update `STUDY_FLOW.md`.
+
+### Add a dataset
+[TODO: CSV naming (`<name>`, `<name>_heatmap`, `_filtered` / `_full`), where the files come from]
+
+## What NOT to Do
+- Do NOT keep game or lesson state in Main or DataLoader.
+- Do NOT make RayPathSet_v2 a MonoBehaviour: it is created with `new` thousands of times.
+- Do NOT save TestScene in Unity after the YAML has been edited outside the editor. Reload it
+  first.
+- Do NOT edit `Controls.cs`.
+- Do NOT add a script referenced from the scene without a `.meta` file whose guid matches.
+- [TODO: past mistakes]

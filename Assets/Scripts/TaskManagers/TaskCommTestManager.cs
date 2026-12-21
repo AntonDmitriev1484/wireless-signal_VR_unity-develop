@@ -18,7 +18,10 @@ public class TaskCommTestManager : ITaskManager
 {
     private enum State { Sending, Replying, Done }
 
+    private readonly Game game;
     private readonly Main m;
+    private readonly DataLoader data;
+    private readonly GameUI ui;
 
     private State state = State.Sending;
     private bool complete;
@@ -27,15 +30,18 @@ public class TaskCommTestManager : ITaskManager
 
     public bool IsComplete => complete;
 
-    public TaskCommTestManager(Main m)
+    public TaskCommTestManager(Game game)
     {
-        this.m = m;
+        this.game = game;
+        m = game.Main;
+        data = game.Data;
+        ui = game.UI;
 
         m.SetMessage("Hello");
 
         // SetCurrentDataSet calls GetData for both the paths and the heatmap, then rebuilds
         // the Tx/Rx markers and the particle systems for that dataset.
-        m.SetCurrentDataSet(m.DemoCsvFile);
+        data.SetCurrentDataSet(data.DemoCsvFile);
     }
 
     // Next always ends the comm test, whether or not the animations have finished.
@@ -98,7 +104,7 @@ public class TaskCommTestManager : ITaskManager
     // ------------------------------------------------------------------
     private void StartReverseAnimation()
     {
-        List<RayPathSet_v2> reversed = MoveTempParticles.ReversePaths(m.LoadedRaysPath);
+        List<RayPathSet_v2> reversed = MoveTempParticles.ReversePaths(data.LoadedRaysPath);
 
         temp = m.SpawnTempParticles(reversed, Color.blue);
         if (temp == null)
@@ -143,7 +149,7 @@ public class TaskCommTestManager : ITaskManager
 
     private void SetText(string text)
     {
-        var t = m.QuestionText;
+        var t = ui.QuestionText;
         if (t != null) t.text = text;
     }
 }

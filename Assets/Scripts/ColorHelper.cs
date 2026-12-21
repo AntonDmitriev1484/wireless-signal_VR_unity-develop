@@ -12,8 +12,6 @@ public class ColorHelper : MonoBehaviour
     [Header("Palette Settings")]
     [SerializeField] private string paletteFileName = ""; //set this in inspector
     [SerializeField] private int currentColorIndex = 0;
-    [Range(0, PALETTE_COLOR_COUNT-1)]
-    [SerializeField] private int previewColorIndex = 0;
 
     private Texture2D paletteTexture;
     private bool isPaletteInitialized = false;
@@ -152,11 +150,6 @@ public class ColorHelper : MonoBehaviour
         paletteTexture.Apply();
     }
 
-    public int GetPaletteColorCount()
-    {
-        return PALETTE_COLOR_COUNT;
-    }
-
     // Public method to get a color from the palette by index
     public Color GetPaletteColor(int index)
     {
@@ -176,27 +169,6 @@ public class ColorHelper : MonoBehaviour
 
         // Get color from the palette texture
         return paletteTexture.GetPixel(index, 0);
-    }
-
-    public void SetSpecificColor(int index)
-    {
-        currentColorIndex = Mathf.Clamp(index, 0, PALETTE_COLOR_COUNT - 1);
-        previewColorIndex = currentColorIndex;
-
-        if (colorTestGameObj != null)
-        {
-            SetObjColorByIndex(colorTestGameObj, currentColorIndex);
-        }
-    }
-
-    public Color GetCurrentColor()
-    {
-        return GetPaletteColor(currentColorIndex);
-    }
-
-    public int GetCurrentColorIndex()
-    {
-        return currentColorIndex;
     }
 
     // Example using color setting in a material

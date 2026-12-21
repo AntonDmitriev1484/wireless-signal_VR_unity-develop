@@ -379,7 +379,7 @@ public class MoveTempParticles : MonoBehaviour
     }
 
     // Accumulate the message above the end of a path: repeated arrivals make it brighter and bigger,
-    // the same way Main.addMessageToRx builds the text up on the receiver.
+    // the same way Main.AddMessageToEndpoint builds the text up on the receiver.
     // pathDistance: total length of the path this arrival travelled. A ray that took a long way
     // round contributes less to how readable the message becomes.
     private void AddMessageToEndpoint(Vector3 endpoint, float pathDistance)
@@ -477,12 +477,6 @@ public class MoveTempParticles : MonoBehaviour
             progressOnPause[i] = now - startTime[i];
 
         isPaused = true;
-    }
-
-    public void TogglePlayPause()
-    {
-        if (isPaused) Play();
-        else Pause();
     }
 
     public void Restart()

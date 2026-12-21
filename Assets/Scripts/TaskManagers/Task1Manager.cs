@@ -4,7 +4,7 @@
  *  Three sequential MCQ learning tasks, two counterbalanced sets:
  *      phone_optimization -> los_creation -> reflection_creation
  *  Dataset per condition:  <task>_<set>_<option>.csv (+ _heatmap.csv) in Assets/Resources,
- *  loaded through Main.SetCurrentDataSet().
+ *  loaded through DataLoader.SetCurrentDataSet().
  *
  *  FSM:  SetSelect -> [Intro] -> MCQ -> PromptExplanation -> ExplainCorrect -> next task ... -> Complete
  *                                                          -> ExplainWrong  -> same MCQ
@@ -105,9 +105,9 @@ public class Task1Manager : ITaskManager
 
             correctText =
             {
-                { 1,  Main.HighlightSubstrings("Correct! The metal cabinet acts like a mirror: the signal from the router bounces off it, travels through the doorway and reaches the TV. " +
+                { 1,  GameUI.HighlightSubstrings("Correct! The metal cabinet acts like a mirror: the signal from the router bounces off it, travels through the doorway and reaches the TV. " +
                      "That reflected path is now the strongest one arriving at the TV, which is why the signal improves so much.", new List<string> { "reflected path" }) },
-                { 2, Main.HighlightSubstrings("Correct! The metal cabinet acts like a mirror: the signal from the router bounces off it, travels through the doorway and reaches the TV. " +
+                { 2, GameUI.HighlightSubstrings("Correct! The metal cabinet acts like a mirror: the signal from the router bounces off it, travels through the doorway and reaches the TV. " +
                      "That reflected path is now the strongest one arriving at the TV, which is why the signal improves so much.", new List<string> { "reflected path" }) }
             },
             wrongText =
@@ -136,7 +136,10 @@ public class Task1Manager : ITaskManager
     private State state;
     private bool pendingRender;     // DoState() only re-renders after a state change
 
+    private readonly Game game;
     private readonly Main m;
+    private readonly DataLoader data;
+    private readonly GameUI ui;
 
     private int currentSet = 0;     // 1 or 2 once chosen
     private int taskIdx = 0;
@@ -167,11 +170,14 @@ public class Task1Manager : ITaskManager
 
     public bool IsComplete => state == State.Complete;
 
-    public Task1Manager(Main m)
+    public Task1Manager(Game game)
     {
-        this.m = m;
+        this.game = game;
+        m = game.Main;
+        data = game.Data;
+        ui = game.UI;
 
-        GameObject[] btnObjs = m.AnswerButtons;
+        GameObject[] btnObjs = ui.AnswerButtons;
         for (int i = 0; i < 4; i++)
         {
             buttons[i] = btnObjs[i].GetComponent<Button>();
@@ -190,7 +196,7 @@ public class Task1Manager : ITaskManager
     // Translucent (normal) and opaque (selected) versions of the four option colours.
     private void BuildOptionMaterials()
     {
-        Material[] src = m.OptionMaterials;
+        Material[] src = game.OptionMaterials;
         normalMats = new Material[4];
         activeMats = new Material[4];
         cubeMats = new Material[4];
@@ -210,7 +216,7 @@ public class Task1Manager : ITaskManager
 
     private Color OptionColor(int i)
     {
-        Material mat = m.OptionMaterials[i];
+        Material mat = game.OptionMaterials[i];
         return mat.HasProperty("_BaseColor") ? mat.GetColor("_BaseColor") : mat.color;
     }
 
@@ -313,7 +319,7 @@ public class Task1Manager : ITaskManager
 
         m.ClearRayHighlights();
         m.ClearDirectLine();
-        m.Highlighter?.ClearAllHighlights();
+        game.Highlighter?.ClearAllHighlights();
 
         // Both have to go before the load, which would otherwise restore them for the new dataset.
         m.ClearHeatmap();
@@ -327,7 +333,7 @@ public class Task1Manager : ITaskManager
                 : Main.ReceiverModel.Antenna);
 
             char option = selected >= 0 ? LETTERS[selected] : PreviewOption(Task, currentSet);
-            m.SetCurrentDataSet(ConditionName(Task.name, currentSet, option));
+            data.SetCurrentDataSet(ConditionName(Task.name, currentSet, option));
         }
 
         SetState(s.state);
@@ -340,7 +346,6 @@ public class Task1Manager : ITaskManager
             case State.SetSelect:
                 if (selected < 0) return;                       // nothing chosen -> Next ignored
                 currentSet = selected + 1;
-                m.LogAnswer($"Lesson1: set {currentSet} selected");
                 selected = -1;
                 taskIdx = 0;
                 GoToTaskStart();
@@ -357,7 +362,6 @@ public class Task1Manager : ITaskManager
                     char chosen = LETTERS[selected];
                     bool correct = chosen == Task.correct[currentSet];
                     attempt++;
-                    m.LogAnswer($"Lesson1: {Task.name} set {currentSet} attempt {attempt} answer {chosen} -> {(correct ? "correct" : "incorrect")}");
                     TrialLog.Answer(nameof(Task1Manager), Task.name, currentSet, chosen, true);
 
                     // Ask them to talk through it before showing whether it was right.
@@ -406,15 +410,15 @@ public class Task1Manager : ITaskManager
         switch (state)
         {
             case State.SetSelect:
-                m.Highlighter?.ClearAllHighlights();
-                m.QuestionText.text = "Please select the set your researcher gave you, then press Next.";
+                game.Highlighter?.ClearAllHighlights();
+                ui.QuestionText.text = "Please select the set your researcher gave you, then press Next.";
                 ShowButtons(2);
                 SetButtonLabels(new[] { "Set 1", "Set 2" });
                 ClearButtonHighlights();
                 break;
 
             case State.Intro:
-                m.QuestionText.text = Task.intro;
+                ui.QuestionText.text = Task.intro;
                 ShowButtons(0);
                 break;
 
@@ -423,7 +427,7 @@ public class Task1Manager : ITaskManager
                 // lines down. Hiding them belongs to GoToTaskStart, which has to do it before the
                 // dataset load or SetCurrentDataSet simply redraws them.
                 m.ClearRayHighlights();
-                m.QuestionText.text = Task.prompt;
+                ui.QuestionText.text = Task.prompt;
                 ShowButtons(4);
                 SetButtonLabels(new[] { "A", "B", "C", "D" });
                 ClearButtonHighlights();
@@ -437,16 +441,16 @@ public class Task1Manager : ITaskManager
             case State.PromptExplanation:
                 // Asked before the answer is revealed, so what they say is their own reasoning
                 // rather than a read-back of the explanation.
-                m.QuestionText.text = "Explain to the researcher why you chose your answer.";
+                ui.QuestionText.text = "Explain to the researcher why you chose your answer.";
                 ShowButtons(0);
 
                 // Next is locked for the first few seconds, so the screen cannot be clicked past
                 // before anything has been said.
-                m.WaitTimer(EXPLAIN_SECONDS);
+                ui.WaitTimer(EXPLAIN_SECONDS);
                 break;
 
             case State.ExplainCorrect:
-                m.QuestionText.text = Task.correctText[currentSet];
+                ui.QuestionText.text = Task.correctText[currentSet];
                 ShowButtons(0);
 
                 // Back drops the candidates when it steps into this state, and the MCQ may never
@@ -475,8 +479,8 @@ public class Task1Manager : ITaskManager
 
             case State.ExplainTransmission:
 
-                m.QuestionText.text =
-                    Main.HighlightSubstrings(
+                ui.QuestionText.text =
+                    GameUI.HighlightSubstrings(
                     "Some materials like walls, can let signal through, but absorb part of it, and weaken it substantially. " +
                     "This wall absorbs a lot of the signal, and only has a single strong path that passes directly through it.",
                     new List<string> { "single strong path", "directly" }
@@ -491,14 +495,14 @@ public class Task1Manager : ITaskManager
                 break;
 
             case State.ExplainWrong:
-                m.QuestionText.text = Task.wrongText.TryGetValue((currentSet, LETTERS[selected]), out string txt)
+                ui.QuestionText.text = Task.wrongText.TryGetValue((currentSet, LETTERS[selected]), out string txt)
                     ? txt
                     : "Not quite. Look at the rays and heatmap and try another option.";
                 ShowButtons(0);
                 break;
 
             case State.Complete:
-                m.QuestionText.text = "Lesson 1 complete! Thank you. Please wait for the researcher.";
+                ui.QuestionText.text = "Lesson 1 complete! Thank you. Please wait for the researcher.";
                 ShowButtons(0);
                 break;
         }
@@ -528,9 +532,9 @@ public class Task1Manager : ITaskManager
         // Drop the ring before the load: SetCurrentDataSet destroys and respawns the Rx markers,
         // and ObjectHighlighter keys its circles on those GameObjects - a stale key would leave the
         // previous answer's circle frozen on screen next to the new one.
-        m.Highlighter?.ClearAllHighlights();
+        game.Highlighter?.ClearAllHighlights();
 
-        m.SetCurrentDataSet(ConditionName(Task.name, currentSet, LETTERS[answerIdx]));
+        data.SetCurrentDataSet(ConditionName(Task.name, currentSet, LETTERS[answerIdx]));
 
         HighlightOption(answerIdx);
         HighlightActiveReceiver();
@@ -543,7 +547,7 @@ public class Task1Manager : ITaskManager
     {
         if (Task.hasCabinet) return;
 
-        ObjectHighlighter h = m.Highlighter;
+        ObjectHighlighter h = game.Highlighter;
         if (h == null) return;
 
         h.ClearAllHighlights();
@@ -669,7 +673,7 @@ public class Task1Manager : ITaskManager
     {
         attempt = 0;
         // Rings belong to the outgoing task's markers, which the load below destroys.
-        m.Highlighter?.ClearAllHighlights();
+        game.Highlighter?.ClearAllHighlights();
 
 
         // Start on an incorrect option so there is something to look at without giving the answer
@@ -694,7 +698,7 @@ public class Task1Manager : ITaskManager
         // cabinet tasks, so without this they would follow the participant into the next question.
         m.HideMainRays();
 
-        m.SetCurrentDataSet(ConditionName(Task.name, currentSet, preview));
+        data.SetCurrentDataSet(ConditionName(Task.name, currentSet, preview));
         SetState(string.IsNullOrEmpty(Task.intro) ? State.MCQ : State.Intro);
     }
 
@@ -722,12 +726,12 @@ public class Task1Manager : ITaskManager
                 // child - ApplyMaterial() walks children, and would otherwise repaint the badge
                 // with the cabinet's translucent material every time the selection changes.
                 candidateBadges[i] = CandidateMarkers.SpawnBadgeAbove(
-                    cabinet, LETTERS[i], OptionColor(i), m.OptionMaterials[i], $"Badge_{cond}");
+                    cabinet, LETTERS[i], OptionColor(i), game.OptionMaterials[i], $"Badge_{cond}");
             }
             else
             {
                 // Candidate phone locations get a transparent cube in the option's colour.
-                if (!CandidateMarkers.TryReadRxPosition(cond, 1, out Vector3 pos))
+                if (!DataLoader.TryReadRxPosition(cond, 1, out Vector3 pos))
                 {
                     Debug.LogError($"Task1Manager: could not read Rx position from {cond}");
                     continue;
@@ -736,7 +740,7 @@ public class Task1Manager : ITaskManager
                 //candidates[i] = CandidateMarkers.SpawnCube(pos, cubeMats[i], $"Candidate_{cond}");
 
                 candidateBadges[i] = CandidateMarkers.SpawnBadge(
-                    pos, LETTERS[i], OptionColor(i), m.OptionMaterials[i], $"Badge_{cond}");
+                    pos, LETTERS[i], OptionColor(i), game.OptionMaterials[i], $"Badge_{cond}");
             }
         }
     }
@@ -797,7 +801,7 @@ public class Task1Manager : ITaskManager
     // ------------------------------------------------------------------
     private void ShowButtons(int count)
     {
-        GameObject[] objs = m.AnswerButtons;
+        GameObject[] objs = ui.AnswerButtons;
         for (int i = 0; i < 4; i++)
             if (objs[i] != null) objs[i].SetActive(i < count);
     }

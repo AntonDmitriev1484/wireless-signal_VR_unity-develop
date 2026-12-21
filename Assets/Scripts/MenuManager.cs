@@ -77,8 +77,6 @@ public class MenuManager : MonoBehaviour
     // MENU MODE
     // ========================================================================
 
-    public bool IsMenuOpen => menuOpen;
-
     public void SetMenuOpen(bool open)
     {
         menuOpen = open;
@@ -105,10 +103,6 @@ public class MenuManager : MonoBehaviour
         Cursor.lockState = open ? CursorLockMode.None : CursorLockMode.Locked;
         Cursor.visible = open;
     }
-
-    // Kept for anything still wired to the old names.
-    public void Show_Menu_Ray() => SetMenuOpen(true);
-    public void Remove_Menu_Ray() => SetMenuOpen(false);
 
     // Every button directly under PanelQA (Back, Next, AnsA-D) gets a CanvasGroup so it can be
     // hidden while the menu is closed.

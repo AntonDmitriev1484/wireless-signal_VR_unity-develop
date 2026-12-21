@@ -1,17 +1,16 @@
 /*
  *  Design_Menu: a researcher-facing panel, opened and closed with R.
  *
- *  Toggles the demo's two path sets in Main:
+ *  Toggles the demo's two path sets (DataLoader):
  *    - Full paths      (csvFile_Demo_full, e.g. demo_full)
  *    - Filtered paths  (csvFile_Demo,      e.g. demo_filtered)
- *  Both can be on at once; Main merges them into one animation. The filtered set's single
- *  receiver is shown regardless (see Main.SetDemoPaths).
+ *  Both can be on at once; they are merged into one animation. The filtered set's single
+ *  receiver is shown regardless (see DataLoader.SetDemoPaths).
  *  Also toggles the live intersection marks (off by default), the highlight rings (on by default),
  *  and how moving rays are drawn: Opacity (particles fade with power) or Color (fully opaque,
  *  coloured from the palette). Both use NewParticleMat. "Animate text color" colours the message
  *  text like its particle, and the text above a receiver by each arriving path's
  *  RSS_dBm_path_arrival (see Main.AnimateTextColor).
- *  Below those, a checklist of Main's behaviour variants (Main, Main2, ...): exactly one is selected.
  *
  *  Built entirely at runtime, so it needs nothing in the scene. Like MenuManager's menus, it is
  *  used with the cursor locked: look at an option (centre of view) and left-click.
@@ -35,7 +34,9 @@ public class DesignMenu : MonoBehaviour
     private static readonly Color ON_COLOR = new Color(0.35f, 0.9f, 0.45f, 1f);
     private static readonly Color OFF_COLOR = new Color(0.9f, 0.4f, 0.4f, 1f);
 
+    private Game game;
     private Main main;
+    private DataLoader data;
     private Camera cam;
 
     private GameObject canvasObj;
@@ -53,7 +54,6 @@ public class DesignMenu : MonoBehaviour
     private TextMeshProUGUI highlightsLabel;
     private TextMeshProUGUI renderModeLabel;
     private TextMeshProUGUI textColorLabel;
-    private TextMeshProUGUI[] variantLabels;
 
     private const float ROW_HEIGHT = 70f;      // button rows, top to bottom
     private const float PANEL_WIDTH = 420f;
@@ -63,9 +63,11 @@ public class DesignMenu : MonoBehaviour
 
     public bool IsOpen => canvasObj != null && canvasObj.activeSelf;
 
-    public void Initialize(Main main, Camera cam)
+    public void Initialize(Game game, Camera cam)
     {
-        this.main = main;
+        this.game = game;
+        main = game.Main;
+        data = game.Data;
         this.cam = cam;
         Build();
         canvasObj.SetActive(false);
@@ -161,20 +163,12 @@ public class DesignMenu : MonoBehaviour
 
     private void RefreshLabels()
     {
-        SetLabel(fullLabel, "Full paths", main.FullPathsVisible);
-        SetLabel(filteredLabel, "Filtered paths", main.FilteredPathsVisible);
+        SetLabel(fullLabel, "Full paths", data.FullPathsVisible);
+        SetLabel(filteredLabel, "Filtered paths", data.FilteredPathsVisible);
         SetLabel(marksLabel, "Intersection marks", main.IntersectionMarksVisible);
-        SetLabel(highlightsLabel, "Highlights", main.HighlightsVisible);
+        SetLabel(highlightsLabel, "Highlights", game.HighlightsVisible);
         renderModeLabel.text = $"Power shown as: <b>{main.CurrentParticleRenderMode}</b>";
         SetLabel(textColorLabel, "Animate text color", main.AnimateTextColor);
-
-        for (int v = 0; v < variantLabels.Length; v++)
-        {
-            bool selected = v == main.CurrentVariantIndex;
-            string box = selected ? $"<color=#{ColorUtility.ToHtmlStringRGB(ON_COLOR)}><b>[x]</b></color>" : "[  ]";
-            MainVariant variant = Main.Variants[v];
-            variantLabels[v].text = $"{box} <b>{variant.Name}</b>  <size=70%>{variant.Description}</size>";
-        }
     }
 
     private static void SetLabel(TextMeshProUGUI label, string name, bool on)
@@ -197,9 +191,8 @@ public class DesignMenu : MonoBehaviour
         canvas.sortingOrder = 100;
         raycaster = canvasObj.AddComponent<GraphicRaycaster>();
 
-        int variantCount = Main.Variants.Length;
-        // title + 6 toggles + "Variant" heading + one row per variant + footer
-        float height = 70f + 6 * ROW_HEIGHT + 45f + variantCount * ROW_HEIGHT + 50f;
+        // title + 6 toggles + footer
+        float height = 70f + 6 * ROW_HEIGHT + 50f;
 
         RectTransform root = (RectTransform)canvasObj.transform;
         root.sizeDelta = new Vector2(PANEL_WIDTH, height);
@@ -215,11 +208,11 @@ public class DesignMenu : MonoBehaviour
         y -= 70f;
 
         fullButton = AddButton(root, new Vector2(0f, y), out fullLabel);
-        fullButton.onClick.AddListener(() => { main.ToggleFullPaths(); RefreshLabels(); });
+        fullButton.onClick.AddListener(() => { data.ToggleFullPaths(); RefreshLabels(); });
         y -= ROW_HEIGHT;
 
         filteredButton = AddButton(root, new Vector2(0f, y), out filteredLabel);
-        filteredButton.onClick.AddListener(() => { main.ToggleFilteredPaths(); RefreshLabels(); });
+        filteredButton.onClick.AddListener(() => { data.ToggleFilteredPaths(); RefreshLabels(); });
         y -= ROW_HEIGHT;
 
         marksButton = AddButton(root, new Vector2(0f, y), out marksLabel);
@@ -227,7 +220,7 @@ public class DesignMenu : MonoBehaviour
         y -= ROW_HEIGHT;
 
         highlightsButton = AddButton(root, new Vector2(0f, y), out highlightsLabel);
-        highlightsButton.onClick.AddListener(() => { main.ToggleHighlights(); RefreshLabels(); });
+        highlightsButton.onClick.AddListener(() => { game.ToggleHighlights(); RefreshLabels(); });
         y -= ROW_HEIGHT;
 
         renderModeButton = AddButton(root, new Vector2(0f, y), out renderModeLabel);
@@ -236,22 +229,7 @@ public class DesignMenu : MonoBehaviour
 
         textColorButton = AddButton(root, new Vector2(0f, y), out textColorLabel);
         textColorButton.onClick.AddListener(() => { main.ToggleAnimateTextColor(); RefreshLabels(); });
-        y -= ROW_HEIGHT - 10f;
-
-        // Variant checklist: selecting one deselects the others.
-        AddText(root, "Variant", 24f, new Vector2(0f, y), new Vector2(400f, 35f), FontStyles.Bold);
-        y -= 55f;
-
-        variantLabels = new TextMeshProUGUI[variantCount];
-        for (int v = 0; v < variantCount; v++)
-        {
-            int index = v;   // captured per button
-            Button variantButton = AddButton(root, new Vector2(0f, y), out variantLabels[v]);
-            variantLabels[v].alignment = TextAlignmentOptions.MidlineLeft;
-            variantLabels[v].margin = new Vector4(16f, 0f, 8f, 0f);
-            variantButton.onClick.AddListener(() => { main.SetVariant(index); RefreshLabels(); });
-            y -= ROW_HEIGHT;
-        }
+        y -= ROW_HEIGHT;
 
         AddText(root, "Look at an option and click.  R to close.", 18f, new Vector2(0f, y + 20f),
             new Vector2(400f, 30f), FontStyles.Italic);

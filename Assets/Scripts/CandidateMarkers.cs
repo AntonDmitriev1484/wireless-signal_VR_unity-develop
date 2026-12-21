@@ -31,22 +31,6 @@ public static class CandidateMarkers
     public const float BADGE_THICKNESS = 0.02f;
     public const float BADGE_FONT_SIZE = 3f;
 
-    // A transparent cube marking one option's receiver location.
-    public static GameObject SpawnCube(Vector3 position, Material material, string name)
-    {
-        GameObject cube = GameObject.CreatePrimitive(PrimitiveType.Cube);
-        cube.name = name;
-        cube.transform.position = position;
-        cube.transform.localScale = Vector3.one * CUBE_SIZE;
-
-        // Purely a visual marker - it must never absorb clicks or raycasts.
-        Collider col = cube.GetComponent<Collider>();
-        if (col != null) col.enabled = false;
-
-        cube.GetComponent<MeshRenderer>().sharedMaterial = material;
-        return cube;
-    }
-
     // A label floating BADGE_HEIGHT above a candidate location: the option's letter in black on a
     // thin slab in that option's colour, tying the marker on the floor to the button of the same
     // colour. The whole badge turns to face the user via FaceCamera.
@@ -145,45 +129,5 @@ public static class CandidateMarkers
         return optionMaterial.HasProperty("_BaseColor")
             ? optionMaterial.GetColor("_BaseColor")
             : optionMaterial.color;
-    }
-
-    // World position of one receiver in a condition's path CSV: the last coordinate of the first
-    // row whose Rx_Number matches. Field layout mirrors Main.LoadDataFromCSVLine.
-    public static bool TryReadRxPosition(string condition, int rxNum, out Vector3 position)
-    {
-        position = Vector3.zero;
-
-        TextAsset ta = Resources.Load<TextAsset>(condition);
-        if (ta == null) return false;
-
-        string[] lines = ta.text.Split(new[] { '\r', '\n' }, StringSplitOptions.RemoveEmptyEntries);
-
-        for (int i = 1; i < lines.Length; i++)    // skip the header
-        {
-            string[] fields = lines[i].Split(',');
-            if (fields.Length < 6) continue;
-
-            if (!int.TryParse(fields[0].Trim(), out int rx) || rx != rxNum) continue;
-
-            string coords = string.Join(",", fields, 5, fields.Length - 5).Trim().Trim('"');
-            string[] points = coords.Split(',');
-
-            string[] xyz = points[points.Length - 1].Trim()
-                .Split(new[] { ' ' }, StringSplitOptions.RemoveEmptyEntries);
-            if (xyz.Length < 3) continue;
-
-            var inv = System.Globalization.CultureInfo.InvariantCulture;
-            var style = System.Globalization.NumberStyles.Float;
-
-            if (float.TryParse(xyz[0], style, inv, out float x) &&
-                float.TryParse(xyz[1], style, inv, out float y) &&
-                float.TryParse(xyz[2], style, inv, out float z))
-            {
-                position = new Vector3(x, y, z);
-                return true;
-            }
-        }
-
-        return false;
     }
 }
