@@ -14,6 +14,8 @@
  *                       Tx / Rx markers, which cannot be referenced from the scene
  *    - order            camera first then highlight, highlight first, or both together
  *    - text             shown in the Q&A panel by the task manager
+ *    - behaviors        TaskManagerBehaviors the task manager switches on for the step, e.g.
+ *                       NextAfterFull or PlayFullOnStart (see TaskManagerBehaviors.cs). Carried here, applied there.
  *
  *  At Begin the steps are laid out on one Timeline (built at runtime): a CinemachineTrack for the
  *  camera (bound to a CinemachineBrain on the player camera) and a SpotlightTrack for the
@@ -67,6 +69,10 @@ public class CutsceneStep
 
     [Tooltip("Whether the camera moves before the highlight appears, after it, or at the same time.")]
     public CutsceneStepOrder order = CutsceneStepOrder.CameraThenHighlight;
+
+    [Header("Task manager (optional)")]
+    [Tooltip("Behaviours the task manager switches on while this step is shown (see TaskManagerBehaviors.cs): e.g. NextAfterFull, PlayFullOnStart.")]
+    public List<TaskManagerBehavior> behaviors = new();
 }
 
 public class CutsceneManager : MonoBehaviour
@@ -92,6 +98,8 @@ public class CutsceneManager : MonoBehaviour
 
     public int StepCount => steps.Count;
     public string TextFor(int step) => step >= 0 && step < steps.Count ? steps[step].text : "";
+    public IReadOnlyList<TaskManagerBehavior> BehaviorsFor(int step) =>
+        step >= 0 && step < steps.Count ? steps[step].behaviors : Array.Empty<TaskManagerBehavior>();
     public bool IsRunning => player != null;
 
     private static CutsceneManager active;

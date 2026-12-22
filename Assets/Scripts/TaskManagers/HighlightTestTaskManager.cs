@@ -13,6 +13,9 @@
  *               child of the PlayManager (CUTSCENES_OBJECT). After its last step it plays its
  *               outro (camera returns or stays, highlight fades) while the next step starts.
  *
+ *  A cutscene step's behaviors (TaskManagerBehavior, see TaskManagerBehaviors.cs) are applied each time it is shown:
+ *  e.g. NextAfterFull locks Next until Full is pressed, PlayFullOnStart starts the animation.
+ *
  *  Back steps back through cutscene steps and gameplay steps alike; Back into a cutscene resumes
  *  it on its last step.
  *
@@ -196,6 +199,7 @@ public class HighlightTestTaskManager : ITaskManager
             }
             ui.QuestionText.text = step.cutscene.TextFor(sub);
             step.cutscene.ShowStep(sub);
+            Hook.Apply(step.cutscene.BehaviorsFor(sub), game);
             return;
         }
 

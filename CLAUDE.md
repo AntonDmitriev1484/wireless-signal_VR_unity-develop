@@ -56,6 +56,7 @@ Assets/Scripts/
                      CutsceneManager (Inspector-authored steps), CameraCue
   Editor/            Inspector drawers (PlayManager dropdowns); editor-only assembly
   PlayManager.cs     Inspector-authored running order of Play and Cutscene steps
+  TaskManagerBehaviors.cs TaskManagerBehaviors a cutscene step switches on (NextAfterFull, PlayFullOnStart, ...)
   MoveTempParticles.cs  CandidateMarkers.cs  DesignSceneObjects.cs  TrialLog.cs  ...
   STUDY_FLOW.md      screen-by-screen script of the study
 ```
@@ -89,7 +90,10 @@ Assets/Scripts/
    viewpoint, focus, transition, highlight targets, order. Steps run in list order.
 3. Place viewpoints with GameObject > Cinemachine > Cinemachine Camera, and mark spots with
    `Assets/Objects/CameraCue.prefab`.
-4. A new Play step is a `PlayStep` member plus a `Question` entry or a case in `ShowPlay`.
+4. A cutscene step's Behaviors list switches on TaskManagerBehaviors for that step (TaskManagerBehaviors.cs):
+   NextAfter{Full,Paths,Map,Play} lock Next until that button is pressed; Play{Full,Paths}OnStart
+   start the animation.
+5. A new Play step is a `PlayStep` member plus a `Question` entry or a case in `ShowPlay`.
    Any task manager with a nested `enum PlayStep` shows up in the PlayManager's dropdown.
 
 ### Add a dataset
