@@ -11,7 +11,7 @@ or design-study steps) driven by a Q&A panel.
 - **Engine:** Unity 6000.0.26f1, URP. C#, a single Assembly-CSharp.
 - **Input:** Input System. `Controls.cs` is generated from `Controls.inputactions`, so don't edit it.
 - **Cutscenes:** Timeline 1.8 + Cinemachine 3.1 (`Unity.Cinemachine` namespace; there is no
-  Cinemachine 7). The brain on the player camera is off except during a HighlightCutscene.
+  Cinemachine 7). The brain on the player camera is off except while a CutsceneManager runs.
 - **UI:** uGUI world-space canvases (PanelMain, PanelQA) and TextMeshPro.
 - **Data:** ray-path and heatmap CSVs in `Assets/Resources/` (see DataLoader's header for the layouts).
 - **Logs:** `TrialLog` writes `Trials/Trial_<date>_answers.json` and `Trials/Trial_<date>_viz_usage.json`.
@@ -53,7 +53,9 @@ Assets/Scripts/
   Game.cs  GameUI.cs  Main.cs  DataLoader.cs  RayPathSet_v2.cs
   TaskManagers/      ITaskManager + one file per manager
   Spotlight/         SpotlightOverlay, SpotlightTrack/Clip (Timeline), CutscenePlayer,
-                     HighlightCutscene (Inspector-authored steps), CameraCue
+                     CutsceneManager (Inspector-authored steps), CameraCue
+  Editor/            Inspector drawers (PlayManager dropdowns); editor-only assembly
+  PlayManager.cs     Inspector-authored running order of Play and Cutscene steps
   MoveTempParticles.cs  CandidateMarkers.cs  DesignSceneObjects.cs  TrialLog.cs  ...
   STUDY_FLOW.md      screen-by-screen script of the study
 ```
@@ -80,12 +82,15 @@ Assets/Scripts/
 3. Give it any data files in `Assets/Resources/` and load them through `game.Data`.
 4. Update `STUDY_FLOW.md`.
 
-### Author a highlight cutscene
-1. Add an empty GameObject named `HighlightTestCutscene` with a `HighlightCutscene` component.
-2. Place viewpoints with GameObject > Cinemachine > Cinemachine Camera, and mark spots with
+### Mix gameplay and cutscenes (HighlightTestTaskManager)
+1. Add an empty GameObject named `HighlightTest_Gameplay` with a `PlayManager` on it or on a child.
+2. In the PlayManager's Steps, choose Play (a step from the task manager's `PlayStep` enum) or
+   Cutscene. A Cutscene step holds its own steps, with the same fields as a CutsceneManager: text,
+   viewpoint, focus, transition, highlight targets, order. Steps run in list order.
+3. Place viewpoints with GameObject > Cinemachine > Cinemachine Camera, and mark spots with
    `Assets/Objects/CameraCue.prefab`.
-3. Fill in Steps (they play in list order): text, viewpoint, focus, transition, highlight
-   targets, order.
+4. A new Play step is a `PlayStep` member plus a `Question` entry or a case in `ShowPlay`.
+   Any task manager with a nested `enum PlayStep` shows up in the PlayManager's dropdown.
 
 ### Add a dataset
 [TODO: CSV naming (`<name>`, `<name>_heatmap`, `_filtered` / `_full`), where the files come from]

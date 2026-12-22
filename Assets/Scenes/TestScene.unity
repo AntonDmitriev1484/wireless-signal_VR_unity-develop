@@ -14647,11 +14647,6 @@ PrefabInstance:
     m_AddedGameObjects: []
     m_AddedComponents: []
   m_SourcePrefab: {fileID: 100100000, guid: a39bbc0c5baa4279b5b9054643e161c6, type: 3}
---- !u!4 &1564223177 stripped
-Transform:
-  m_CorrespondingSourceObject: {fileID: 4718000000000000002, guid: a39bbc0c5baa4279b5b9054643e161c6, type: 3}
-  m_PrefabInstance: {fileID: 1564223176}
-  m_PrefabAsset: {fileID: 0}
 --- !u!1001 &1568464045
 PrefabInstance:
   m_ObjectHideFlags: 0
@@ -20452,106 +20447,6 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 9fa4b71052b6d4141b7700b99e717a3e, type: 3}
   m_Name: 
   m_EditorClassIdentifier: 
---- !u!1 &1733966080
-GameObject:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  serializedVersion: 6
-  m_Component:
-  - component: {fileID: 1733966082}
-  - component: {fileID: 1733966081}
-  m_Layer: 0
-  m_Name: HighlightTestCutscene
-  m_TagString: Untagged
-  m_Icon: {fileID: 0}
-  m_NavMeshLayer: 0
-  m_StaticEditorFlags: 0
-  m_IsActive: 1
---- !u!114 &1733966081
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 1733966080}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: ada21652a703c507fbdfa4e9e3a53108, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: 
-  steps:
-  - text: This is the scene
-    viewpoint: {fileID: 56318101}
-    focus: {fileID: 0}
-    transition:
-      Style: 0
-      Time: 0
-      CustomCurve:
-        serializedVersion: 2
-        m_Curve: []
-        m_PreInfinity: 0
-        m_PostInfinity: 0
-        m_RotationOrder: 0
-    highlight: []
-    highlightRuntime: 
-    order: 1
-  - text: This is a transmitter
-    viewpoint: {fileID: 1801725882}
-    focus: {fileID: 149921801}
-    transition:
-      Style: 6
-      Time: 1
-      CustomCurve:
-        serializedVersion: 2
-        m_Curve: []
-        m_PreInfinity: 0
-        m_PostInfinity: 0
-        m_RotationOrder: 0
-    highlight: []
-    highlightRuntime: 00000000
-    order: 1
-  - text: This is a receiver
-    viewpoint: {fileID: 1755297242}
-    focus: {fileID: 1564223177}
-    transition:
-      Style: 6
-      Time: 1
-      CustomCurve:
-        serializedVersion: 2
-        m_Curve: []
-        m_PreInfinity: 0
-        m_PostInfinity: 0
-        m_RotationOrder: 0
-    highlight: []
-    highlightRuntime: 01000000
-    order: 1
-  onFinish: 1
-  finishTransition:
-    Style: 1
-    Time: 1
-    CustomCurve:
-      serializedVersion: 2
-      m_Curve: []
-      m_PreInfinity: 2
-      m_PostInfinity: 2
-      m_RotationOrder: 4
---- !u!4 &1733966082
-Transform:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 1733966080}
-  serializedVersion: 2
-  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
-  m_LocalPosition: {x: -4.5982647, y: 1.3696136, z: 0.74906045}
-  m_LocalScale: {x: 1, y: 1, z: 1}
-  m_ConstrainProportionsScale: 0
-  m_Children: []
-  m_Father: {fileID: 0}
-  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
 --- !u!1 &1755297241
 GameObject:
   m_ObjectHideFlags: 0
@@ -20620,13 +20515,44 @@ Transform:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 1755297241}
   serializedVersion: 2
-  m_LocalRotation: {x: -0.042127036, y: -0.42598066, z: -0.04179935, w: 0.9027838}
+  m_LocalRotation: {x: -0.05060489, y: -0.42505774, z: -0.02380908, w: 0.9034369}
   m_LocalPosition: {x: -2.819, y: 1.541, z: 3.261}
   m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children: []
   m_Father: {fileID: 0}
-  m_LocalEulerAnglesHint: {x: -6.412, y: -50.393, z: -2.283}
+  m_LocalEulerAnglesHint: {x: -6.412, y: -50.393, z: 0}
+--- !u!1 &1757400911
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 1757400912}
+  m_Layer: 0
+  m_Name: GameObject
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!4 &1757400912
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1757400911}
+  serializedVersion: 2
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalPosition: {x: 0, y: 0, z: 0}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 1822848397}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
 --- !u!1 &1801725881
 GameObject:
   m_ObjectHideFlags: 0
@@ -20695,11 +20621,114 @@ Transform:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 1801725881}
   serializedVersion: 2
-  m_LocalRotation: {x: 0.07361537, y: -0.84067124, z: 0.11832331, w: 0.5233089}
+  m_LocalRotation: {x: 0.07364439, y: -0.84066963, z: 0.11830546, w: 0.52331144}
   m_LocalPosition: {x: -1.62, y: 1.581, z: -1.217}
   m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children: []
+  m_Father: {fileID: 0}
+  m_LocalEulerAnglesHint: {x: 16.021, y: -116.196, z: 0}
+--- !u!1 &1822848395
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 1822848397}
+  - component: {fileID: 1822848396}
+  m_Layer: 0
+  m_Name: HighlightTest_Gameplay
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!114 &1822848396
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1822848395}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 7974894d6b1ac04beb14fd1757199037, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: 
+  taskManager: HighlightTestTaskManager
+  steps:
+  - kind: 0
+    play: FreeRoam
+    cutsceneSteps: []
+    onFinish: 0
+    finishTransition:
+      Style: 1
+      Time: 1
+      CustomCurve:
+        serializedVersion: 2
+        m_Curve: []
+        m_PreInfinity: 2
+        m_PostInfinity: 2
+        m_RotationOrder: 4
+  - kind: 1
+    play: FreeRoam
+    cutsceneSteps:
+    - text: This is the scene
+      viewpoint: {fileID: 56318101}
+      focus: {fileID: 0}
+      transition:
+        Style: 6
+        Time: 1
+        CustomCurve:
+          serializedVersion: 2
+          m_Curve: []
+          m_PreInfinity: 0
+          m_PostInfinity: 0
+          m_RotationOrder: 0
+      highlight: []
+      highlightRuntime: 
+      order: 1
+    - text: This is the transmitter
+      viewpoint: {fileID: 1801725882}
+      focus: {fileID: 149921801}
+      transition:
+        Style: 6
+        Time: 1
+        CustomCurve:
+          serializedVersion: 2
+          m_Curve: []
+          m_PreInfinity: 0
+          m_PostInfinity: 0
+          m_RotationOrder: 0
+      highlight: []
+      highlightRuntime: 00000000
+      order: 1
+    onFinish: 0
+    finishTransition:
+      Style: 1
+      Time: 1
+      CustomCurve:
+        serializedVersion: 2
+        m_Curve: []
+        m_PreInfinity: 2
+        m_PostInfinity: 2
+        m_RotationOrder: 4
+--- !u!4 &1822848397
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1822848395}
+  serializedVersion: 2
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalPosition: {x: -4.5982647, y: 1.3696136, z: 0.74906045}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children:
+  - {fileID: 1757400912}
   m_Father: {fileID: 0}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
 --- !u!1 &1833180930
@@ -21985,10 +22014,10 @@ SceneRoots:
   - {fileID: 2077286641}
   - {fileID: 277703724}
   - {fileID: 43488977}
-  - {fileID: 1733966082}
   - {fileID: 85031512}
   - {fileID: 56318102}
   - {fileID: 1801725883}
   - {fileID: 149921800}
   - {fileID: 1755297243}
   - {fileID: 1564223176}
+  - {fileID: 1822848397}

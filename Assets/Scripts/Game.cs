@@ -92,7 +92,7 @@ public class Game : MonoBehaviour
         if (playerCamera == null) return;
         PlayerCamera = playerCamera;
 
-        // Cinemachine drives the camera only during cutscenes (HighlightCutscene turns the brain
+        // Cinemachine drives the camera only during cutscenes (CutsceneManager turns the brain
         // on). The editor adds a brain to the camera when a CinemachineCamera is created; left on,
         // it would take the view from the player as soon as the scene starts.
         if (playerCamera.TryGetComponent(out CinemachineBrain brain)) brain.enabled = false;

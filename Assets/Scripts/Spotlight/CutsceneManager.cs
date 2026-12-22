@@ -1,9 +1,14 @@
 /*
- *  HighlightCutscene: a cutscene authored as a list of steps in the Inspector. Steps play in list
+ *  CutsceneManager: a cutscene authored as a list of steps in the Inspector. Steps play in list
  *  order (drag to reorder); each Next shows the next step. A step can:
  *
  *    - move the view    viewpoint: a CinemachineCamera placed in the scene (optional)
- *    - aim the view     focus: a Transform to look at, e.g. a CameraCue (optional)
+ *    - aim the view     focus: a Transform to look at, e.g. a CameraCue (optional). Where the
+ *                       view aims:
+ *                         focus set                         -> the focus
+ *                         no focus, viewpoint + highlight   -> the centre of the highlighted objects
+ *                         no focus, no highlight            -> the viewpoint's own rotation
+ *                       (with no viewpoint, only a focus turns the view; a highlight alone does not)
  *    - transition       how the camera gets there: Cinemachine blend style + time
  *    - highlight        objects to spotlight (CameraCues or any GameObject), plus the runtime
  *                       Tx / Rx markers, which cannot be referenced from the scene
@@ -20,7 +25,11 @@
  *  control back. A cutscene with no camera steps never touches the player.
  *
  *  Use: add this component to a GameObject in the scene and fill in Steps. A task manager calls
- *  Begin, ShowStep for each of its states, and Finish (see HighlightTestTaskManager).
+ *  Begin, ShowStep for each of its states, and Finish (see HighlightTestTaskManager, which plays
+ *  cutscenes listed as Cutscene steps in a PlayManager).
+ *
+ *  Only one cutscene runs at a time: Begin cuts short any other cutscene still running (e.g. one
+ *  still playing its outro), so two never fight over the camera.
  */
 
 using System;
@@ -43,7 +52,7 @@ public class CutsceneStep
     [Tooltip("Where the view moves to: a CinemachineCamera placed in the scene. Empty = stay where the previous step left the view.")]
     public CinemachineCamera viewpoint;
 
-    [Tooltip("What the view aims at, e.g. a CameraCue. Empty = the viewpoint's own rotation.")]
+    [Tooltip("What the view aims at, e.g. a CameraCue. Empty = the centre of the highlighted objects if there are any, else the viewpoint's own rotation.")]
     public Transform focus;
 
     [Tooltip("How the camera moves to this step's view (used only when viewpoint or focus is set).")]
@@ -60,7 +69,7 @@ public class CutsceneStep
     public CutsceneStepOrder order = CutsceneStepOrder.CameraThenHighlight;
 }
 
-public class HighlightCutscene : MonoBehaviour
+public class CutsceneManager : MonoBehaviour
 {
     public enum FinishMode
     {
@@ -85,6 +94,8 @@ public class HighlightCutscene : MonoBehaviour
     public string TextFor(int step) => step >= 0 && step < steps.Count ? steps[step].text : "";
     public bool IsRunning => player != null;
 
+    private static CutsceneManager active;
+
     // ---- Runtime ---------------------------------------------------------------------------------
     private CutscenePlayer player;
     private double[] sectionStart, sectionEnd;
@@ -103,6 +114,8 @@ public class HighlightCutscene : MonoBehaviour
     public void Begin(Camera camera, SpotlightOverlay overlay, Main main)
     {
         if (IsRunning) Abort();
+        if (active != null && active != this) active.Abort();
+        active = this;
 
         cam = camera;
         usesCamera = steps.Exists(s => s.viewpoint != null || s.focus != null);
@@ -174,18 +187,42 @@ public class HighlightCutscene : MonoBehaviour
     }
 
     // The camera a step cuts or blends to, or null when the step leaves the view alone.
-    //   viewpoint only:     the viewpoint itself;
-    //   focus (+viewpoint): a runtime camera at the viewpoint (or the previous view) aiming at it.
-    private CinemachineCamera ShotFor(CutsceneStep step, Transform previousView)
+    //   focus set:                    a runtime camera at the viewpoint (or the previous view)
+    //                                 aiming at the focus;
+    //   viewpoint + highlight:        a runtime camera at the viewpoint aiming at the centre of
+    //                                 the highlighted objects;
+    //   viewpoint only:               the viewpoint itself, with its own rotation;
+    //   nothing (or highlight only):  null, the view stays as it is.
+    private CinemachineCamera ShotFor(CutsceneStep step, Transform previousView, List<GameObject> targets)
     {
-        if (step.focus == null) return step.viewpoint;
+        Transform lookAt = step.focus;
+        if (lookAt == null && step.viewpoint != null && targets.Count > 0) lookAt = AimPointFor(targets);
+        if (lookAt == null) return step.viewpoint;
 
         Transform from = step.viewpoint != null ? step.viewpoint.transform : previousView;
-        CinemachineCamera aim = NewRuntimeCamera($"Cutscene_Focus_{step.focus.name}", from.position, from.rotation);
+        CinemachineCamera aim = NewRuntimeCamera($"Cutscene_Focus_{lookAt.name}", from.position, from.rotation);
         if (step.viewpoint != null) aim.Lens = step.viewpoint.Lens;
-        aim.LookAt = step.focus;
+        aim.LookAt = lookAt;
         aim.gameObject.AddComponent<CinemachineHardLookAt>();
         return aim;
+    }
+
+    // An empty at the centre of the targets' combined bounds (renderers, else colliders, else
+    // their positions), for the camera to look at.
+    private Transform AimPointFor(List<GameObject> targets)
+    {
+        Bounds all = default;
+        bool any = false;
+        foreach (GameObject go in targets)
+        {
+            Bounds b = ScreenProjection.TryGetWorldBounds(go, out Bounds wb) ? wb : new Bounds(go.transform.position, Vector3.zero);
+            if (any) all.Encapsulate(b); else { all = b; any = true; }
+        }
+
+        GameObject point = new GameObject("Highlight");
+        point.transform.position = all.center;
+        runtimeObjects.Add(point);
+        return point.transform;
     }
 
     // ==============================================================================================
@@ -208,8 +245,8 @@ public class HighlightCutscene : MonoBehaviour
         for (int i = 0; i < steps.Count; i++)
         {
             CutsceneStep step = steps[i];
-            CinemachineCamera shot = usesCamera ? ShotFor(step, previousView) : null;
             List<GameObject> targets = TargetsFor(step, main);
+            CinemachineCamera shot = usesCamera ? ShotFor(step, previousView, targets) : null;
 
             double T = shot != null ? step.transition.BlendTime : 0;
             double H = targets.Count > 0 ? HIGHLIGHT_EASE : 0;
@@ -359,8 +396,16 @@ public class HighlightCutscene : MonoBehaviour
         Vector3 viewPosition = cam != null ? cam.transform.position : Vector3.zero;
         Quaternion viewRotation = cam != null ? cam.transform.rotation : Quaternion.identity;
 
-        if (player != null) Destroy(player.gameObject);   // releases the camera override and the spotlight
+        if (player != null)
+        {
+            // Stop now rather than leave it to Destroy at the end of the frame: a cutscene begun
+            // straight after must not have its spotlight cleared by this one's late shutdown.
+            player.enabled = false;   // no more LateUpdate holds
+            player.Director.Stop();   // releases the camera override and clears the spotlight
+            Destroy(player.gameObject);
+        }
         player = null;
+        if (active == this) active = null;
 
         if (usesCamera)
         {
