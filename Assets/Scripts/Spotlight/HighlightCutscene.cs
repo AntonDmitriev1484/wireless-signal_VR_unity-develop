@@ -1,0 +1,391 @@
+/*
+ *  HighlightCutscene: a cutscene authored as a list of steps in the Inspector. Steps play in list
+ *  order (drag to reorder); each Next shows the next step. A step can:
+ *
+ *    - move the view    viewpoint: a CinemachineCamera placed in the scene (optional)
+ *    - aim the view     focus: a Transform to look at, e.g. a CameraCue (optional)
+ *    - transition       how the camera gets there: Cinemachine blend style + time
+ *    - highlight        objects to spotlight (CameraCues or any GameObject), plus the runtime
+ *                       Tx / Rx markers, which cannot be referenced from the scene
+ *    - order            camera first then highlight, highlight first, or both together
+ *    - text             shown in the Q&A panel by the task manager
+ *
+ *  At Begin the steps are laid out on one Timeline (built at runtime): a CinemachineTrack for the
+ *  camera (bound to a CinemachineBrain on the player camera) and a SpotlightTrack for the
+ *  highlight. ShowStep(i) plays step i's section and holds on its last frame (CutscenePlayer).
+ *
+ *  While a step moves the camera, the player is frozen (PlayerController off) and the brain
+ *  drives the camera. Finish() plays the outro, then either blends back to where the player
+ *  stood (ReturnToPlayer) or moves the player to the last view (StayAtLastView), and hands
+ *  control back. A cutscene with no camera steps never touches the player.
+ *
+ *  Use: add this component to a GameObject in the scene and fill in Steps. A task manager calls
+ *  Begin, ShowStep for each of its states, and Finish (see HighlightTestTaskManager).
+ */
+
+using System;
+using System.Collections.Generic;
+using Unity.Cinemachine;
+using UnityEngine;
+using UnityEngine.Timeline;
+
+public enum CutsceneStepOrder { CameraThenHighlight, HighlightThenCamera, Together }
+
+// Objects that only exist at runtime, so cannot be dragged into a step.
+public enum CutsceneRuntimeTarget { Transmitter, Receiver }
+
+[Serializable]
+public class CutsceneStep
+{
+    [TextArea(2, 5)] public string text;
+
+    [Header("Camera (optional)")]
+    [Tooltip("Where the view moves to: a CinemachineCamera placed in the scene. Empty = stay where the previous step left the view.")]
+    public CinemachineCamera viewpoint;
+
+    [Tooltip("What the view aims at, e.g. a CameraCue. Empty = the viewpoint's own rotation.")]
+    public Transform focus;
+
+    [Tooltip("How the camera moves to this step's view (used only when viewpoint or focus is set).")]
+    public CinemachineBlendDefinition transition = new(CinemachineBlendDefinition.Styles.EaseInOut, 1.5f);
+
+    [Header("Highlight (optional)")]
+    [Tooltip("Objects to put a spotlight circle around: CameraCues or any GameObject.")]
+    public List<GameObject> highlight = new();
+
+    [Tooltip("Runtime objects to highlight as well (they are spawned when data loads).")]
+    public List<CutsceneRuntimeTarget> highlightRuntime = new();
+
+    [Tooltip("Whether the camera moves before the highlight appears, after it, or at the same time.")]
+    public CutsceneStepOrder order = CutsceneStepOrder.CameraThenHighlight;
+}
+
+public class HighlightCutscene : MonoBehaviour
+{
+    public enum FinishMode
+    {
+        ReturnToPlayer,   // blend back to where the player was standing
+        StayAtLastView,   // move the player to where the last camera step left the view
+    }
+
+    [Tooltip("Played in list order: one step per Next.")]
+    public List<CutsceneStep> steps = new();
+
+    [Tooltip("What happens to the view after the last step.")]
+    public FinishMode onFinish = FinishMode.ReturnToPlayer;
+
+    [Tooltip("Blend back to the player (ReturnToPlayer only).")]
+    public CinemachineBlendDefinition finishTransition = new(CinemachineBlendDefinition.Styles.EaseInOut, 1f);
+
+    private const double HIGHLIGHT_EASE = 0.5;   // spotlight fade in / out
+    private const double MIN_SECTION = 0.1;
+    private const int PLAYER_VIEW_PRIORITY = 1000;
+
+    public int StepCount => steps.Count;
+    public string TextFor(int step) => step >= 0 && step < steps.Count ? steps[step].text : "";
+    public bool IsRunning => player != null;
+
+    // ---- Runtime ---------------------------------------------------------------------------------
+    private CutscenePlayer player;
+    private double[] sectionStart, sectionEnd;
+    private double outroStart, outroEnd;
+
+    private bool usesCamera;
+    private Camera cam;
+    private CinemachineBrain brain;
+    private bool brainAdded;
+    private PlayerController playerController;
+    private Vector3 camLocalPosition;
+    private Quaternion camLocalRotation;
+    private readonly List<GameObject> runtimeObjects = new();
+
+    // Build the timeline and take over the view if any step moves the camera.
+    public void Begin(Camera camera, SpotlightOverlay overlay, Main main)
+    {
+        if (IsRunning) Abort();
+
+        cam = camera;
+        usesCamera = steps.Exists(s => s.viewpoint != null || s.focus != null);
+
+        player = CutscenePlayer.Create($"{name}_Cutscene");
+
+        CinemachineCamera playerView = usesCamera ? TakeOverCamera() : null;
+        TimelineAsset timeline = BuildTimeline(overlay, main, playerView);
+
+        player.Load(timeline);
+    }
+
+    public void ShowStep(int step)
+    {
+        if (!IsRunning || step < 0 || step >= steps.Count) return;
+        player.PlayRange(sectionStart[step], sectionEnd[step]);
+    }
+
+    // Play the outro (highlight fades, camera returns or stays), then give control back.
+    public void Finish()
+    {
+        if (!IsRunning) return;
+        player.PlayRange(outroStart, outroEnd, Teardown);
+    }
+
+    // Stop at once, without the outro.
+    public void Abort()
+    {
+        if (IsRunning) Teardown();
+    }
+
+    private void OnDisable() => Abort();
+
+    // ==============================================================================================
+    // Camera
+    // ==============================================================================================
+
+    // Freeze the player and let a CinemachineBrain drive the camera, starting from a camera
+    // parked at the current view - so the first transition blends from where the player looks.
+    private CinemachineCamera TakeOverCamera()
+    {
+        camLocalPosition = cam.transform.localPosition;
+        camLocalRotation = cam.transform.localRotation;
+
+        playerController = cam.GetComponentInParent<PlayerController>();
+        if (playerController != null) playerController.enabled = false;
+
+        CinemachineCamera playerView = NewRuntimeCamera("CutscenePlayerView", cam.transform.position, cam.transform.rotation);
+        playerView.Priority = PLAYER_VIEW_PRIORITY;   // the brain's own pick, under the timeline's override
+
+        brain = cam.GetComponent<CinemachineBrain>();
+        brainAdded = brain == null;
+        if (brainAdded) brain = cam.gameObject.AddComponent<CinemachineBrain>();
+        brain.enabled = true;
+
+        return playerView;
+    }
+
+    private CinemachineCamera NewRuntimeCamera(string cameraName, Vector3 position, Quaternion rotation)
+    {
+        GameObject go = new GameObject(cameraName);
+        go.transform.SetPositionAndRotation(position, rotation);
+        runtimeObjects.Add(go);
+
+        CinemachineCamera vcam = go.AddComponent<CinemachineCamera>();
+        vcam.Lens = LensSettings.FromCamera(cam);
+        vcam.Priority = 0;
+        return vcam;
+    }
+
+    // The camera a step cuts or blends to, or null when the step leaves the view alone.
+    //   viewpoint only:     the viewpoint itself;
+    //   focus (+viewpoint): a runtime camera at the viewpoint (or the previous view) aiming at it.
+    private CinemachineCamera ShotFor(CutsceneStep step, Transform previousView)
+    {
+        if (step.focus == null) return step.viewpoint;
+
+        Transform from = step.viewpoint != null ? step.viewpoint.transform : previousView;
+        CinemachineCamera aim = NewRuntimeCamera($"Cutscene_Focus_{step.focus.name}", from.position, from.rotation);
+        if (step.viewpoint != null) aim.Lens = step.viewpoint.Lens;
+        aim.LookAt = step.focus;
+        aim.gameObject.AddComponent<CinemachineHardLookAt>();
+        return aim;
+    }
+
+    // ==============================================================================================
+    // Timeline
+    // ==============================================================================================
+
+    private TimelineAsset BuildTimeline(SpotlightOverlay overlay, Main main, CinemachineCamera playerView)
+    {
+        TimelineAsset timeline = ScriptableObject.CreateInstance<TimelineAsset>();
+        CinemachineTrack cameraTrack = usesCamera ? timeline.CreateTrack<CinemachineTrack>(null, "Camera") : null;
+        SpotlightTrack spotTrack = timeline.CreateTrack<SpotlightTrack>(null, "Spotlight");
+
+        sectionStart = new double[steps.Count];
+        sectionEnd = new double[steps.Count];
+
+        double t = 0;
+        TimelineClip prevCam = null, prevSpot = null;
+        Transform previousView = playerView != null ? playerView.transform : null;
+
+        for (int i = 0; i < steps.Count; i++)
+        {
+            CutsceneStep step = steps[i];
+            CinemachineCamera shot = usesCamera ? ShotFor(step, previousView) : null;
+            List<GameObject> targets = TargetsFor(step, main);
+
+            double T = shot != null ? step.transition.BlendTime : 0;
+            double H = targets.Count > 0 ? HIGHLIGHT_EASE : 0;
+
+            double camStart, spotStart, end;
+            switch (step.order)
+            {
+                case CutsceneStepOrder.HighlightThenCamera: spotStart = t; camStart = t + H; end = t + H + T; break;
+                case CutsceneStepOrder.Together: camStart = spotStart = t; end = t + Math.Max(T, H); break;
+                default: camStart = t; spotStart = t + T; end = t + T + H; break;
+            }
+            sectionStart[i] = t;
+            sectionEnd[i] = Math.Max(end, t + MIN_SECTION);
+
+            // ---- camera: hold the previous shot until this one has blended in
+            if (shot != null)
+            {
+                TimelineClip clip = cameraTrack.CreateClip<CinemachineShot>();
+                clip.displayName = shot.name;
+                clip.start = camStart;
+                clip.duration = 1e4;   // trimmed when the next shot (or the outro) is known
+                SetShotCamera((CinemachineShot)clip.asset, shot);
+
+                if (prevCam != null)
+                {
+                    prevCam.duration = camStart + T - prevCam.start;
+                    if (T > 0)
+                    {
+                        clip.blendInDuration = T;
+                        prevCam.blendOutDuration = T;
+                    }
+                }
+                else if (T > 0)
+                {
+                    clip.easeInDuration = T;   // from the player's view
+                }
+                clip.mixInCurve = step.transition.BlendCurve;
+
+                prevCam = clip;
+                previousView = shot.transform;
+            }
+
+            // ---- highlight
+            TimelineClip spot = null;
+            if (targets.Count > 0)
+            {
+                spot = spotTrack.CreateClip<SpotlightClip>();
+                spot.displayName = $"Spotlight {i + 1}";
+                spot.start = spotStart;
+                spot.duration = 1e4;
+                ((SpotlightClip)spot.asset).SetTargets(player.Director, targets);
+            }
+
+            if (prevSpot != null && spot != null && spotStart <= t)
+            {
+                // Highlight changes with the view standing still: cross-fade, so objects in both
+                // keep their circle and the screen stays dimmed.
+                prevSpot.duration = spotStart + H - prevSpot.start;
+                prevSpot.blendOutDuration = H;
+                spot.blendInDuration = H;
+            }
+            else
+            {
+                if (prevSpot != null) FadeOutAt(prevSpot, t);
+                if (spot != null) spot.easeInDuration = H;
+            }
+            prevSpot = spot;
+
+            t = sectionEnd[i];
+        }
+
+        // ---- outro
+        outroStart = t;
+        double Tf = prevCam != null && onFinish == FinishMode.ReturnToPlayer ? finishTransition.BlendTime : 0;
+        outroEnd = t + Math.Max(MIN_SECTION, Math.Max(Tf, prevSpot != null ? HIGHLIGHT_EASE : 0));
+
+        if (prevSpot != null) FadeOutAt(prevSpot, outroStart);
+        if (prevCam != null)
+        {
+            if (onFinish == FinishMode.ReturnToPlayer)
+            {
+                prevCam.duration = outroStart + Tf - prevCam.start;
+                if (Tf > 0)
+                {
+                    prevCam.easeOutDuration = Tf;
+                    prevCam.mixOutCurve = Reversed(finishTransition.BlendCurve);
+                }
+            }
+            else
+            {
+                prevCam.duration = outroEnd + 1 - prevCam.start;   // hold through the outro
+            }
+        }
+
+        if (usesCamera) player.Director.SetGenericBinding(cameraTrack, brain);
+        player.Director.SetGenericBinding(spotTrack, overlay);
+        return timeline;
+    }
+
+    private static void FadeOutAt(TimelineClip clip, double time)
+    {
+        clip.duration = Math.Max(time + HIGHLIGHT_EASE - clip.start, HIGHLIGHT_EASE * 2);
+        clip.easeOutDuration = HIGHLIGHT_EASE;
+    }
+
+    private List<GameObject> TargetsFor(CutsceneStep step, Main main)
+    {
+        List<GameObject> targets = new();
+        foreach (GameObject go in step.highlight)
+            if (go != null) targets.Add(go);
+
+        foreach (CutsceneRuntimeTarget rt in step.highlightRuntime)
+        {
+            GameObject go = rt == CutsceneRuntimeTarget.Transmitter ? main.TxMarker : main.RxMarker;
+            if (go != null && !targets.Contains(go)) targets.Add(go);
+        }
+        return targets;
+    }
+
+    private void SetShotCamera(CinemachineShot shot, CinemachineCamera vcam)
+    {
+        PropertyName exposedName = new PropertyName(Guid.NewGuid().ToString());
+        shot.VirtualCamera.exposedName = exposedName;
+        player.Director.SetReferenceValue(exposedName, vcam);
+    }
+
+    // A 0 -> 1 blend curve as a 1 -> 0 fade-out curve, for Timeline's mix-out.
+    private static AnimationCurve Reversed(AnimationCurve curve)
+    {
+        const int SAMPLES = 16;
+        Keyframe[] keys = new Keyframe[SAMPLES + 1];
+        for (int k = 0; k <= SAMPLES; k++)
+        {
+            float p = k / (float)SAMPLES;
+            keys[k] = new Keyframe(p, 1f - curve.Evaluate(p));
+        }
+        return new AnimationCurve(keys);
+    }
+
+    // ==============================================================================================
+    // Teardown
+    // ==============================================================================================
+
+    private void Teardown()
+    {
+        // Where the cutscene left the view, before the brain lets go of the camera.
+        Vector3 viewPosition = cam != null ? cam.transform.position : Vector3.zero;
+        Quaternion viewRotation = cam != null ? cam.transform.rotation : Quaternion.identity;
+
+        if (player != null) Destroy(player.gameObject);   // releases the camera override and the spotlight
+        player = null;
+
+        if (usesCamera)
+        {
+            if (brain != null)
+            {
+                if (brainAdded) Destroy(brain); else brain.enabled = false;
+            }
+            brain = null;
+
+            if (cam != null)
+            {
+                cam.transform.localPosition = camLocalPosition;
+                cam.transform.localRotation = camLocalRotation;
+            }
+
+            if (playerController != null)
+            {
+                if (onFinish == FinishMode.StayAtLastView) playerController.PlaceCamera(viewPosition, viewRotation);
+                playerController.enabled = true;
+            }
+            playerController = null;
+        }
+
+        foreach (GameObject go in runtimeObjects)
+            if (go != null) Destroy(go);
+        runtimeObjects.Clear();
+    }
+}

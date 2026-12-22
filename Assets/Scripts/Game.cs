@@ -10,13 +10,15 @@
  *
  *  Manager chains (Next runs them left to right, Back right to left for the design study):
  *    design study (useDesignStudyManagers):
- *      Design_DemoTaskManager -> Design_MaterialTaskManager -> Design_CommunicationTaskManager
+ *      HighlightTestTaskManager -> Design_DemoTaskManager -> Design_MaterialTaskManager
+ *        -> Design_CommunicationTaskManager
  *        -> Design_InterferenceTaskManager
  *    lessons:
  *      DemoTaskManager -> Task1Manager -> Task2Manager
  */
 
 using System.Collections.Generic;
+using Unity.Cinemachine;
 using UnityEngine;
 
 [RequireComponent(typeof(Main), typeof(DataLoader))]
@@ -60,6 +62,8 @@ public class Game : MonoBehaviour
     public DataLoader Data { get; private set; }
     public GameUI UI { get; private set; }
     public ObjectHighlighter Highlighter { get; private set; }
+    public SpotlightOverlay Spotlight { get; private set; }   // dims the screen around highlighted objects
+    public Camera PlayerCamera { get; private set; }
 
     public GameObject TvObject => tv_obj;
     public Material[] OptionMaterials => new[] { mat_obj1, mat_obj2, mat_obj3, mat_obj4 };
@@ -86,9 +90,18 @@ public class Game : MonoBehaviour
 
         Camera playerCamera = FindPlayerCamera();
         if (playerCamera == null) return;
+        PlayerCamera = playerCamera;
+
+        // Cinemachine drives the camera only during cutscenes (HighlightCutscene turns the brain
+        // on). The editor adds a brain to the camera when a CinemachineCamera is created; left on,
+        // it would take the view from the player as soon as the scene starts.
+        if (playerCamera.TryGetComponent(out CinemachineBrain brain)) brain.enabled = false;
 
         Highlighter = new GameObject("ObjectHighlighter").AddComponent<ObjectHighlighter>();
         Highlighter.Initialize(playerCamera, highlightCircleSprite);
+
+        Spotlight = new GameObject("SpotlightOverlay").AddComponent<SpotlightOverlay>();
+        Spotlight.Initialize(playerCamera);
 
         // Researcher tools: Design Menu (R) and the clip recorder (F8).
         gameObject.AddComponent<DesignMenu>().Initialize(this, playerCamera);
@@ -104,7 +117,7 @@ public class Game : MonoBehaviour
         DesignSceneObjects.Initialize();
 
         CurrentTaskManager = useDesignStudyManagers
-            ? new Design_DemoTaskManager(this)
+            ? new HighlightTestTaskManager(this)
             : new DemoTaskManager(this);
         CurrentTaskManager.DoState();
     }
@@ -218,6 +231,7 @@ public class Game : MonoBehaviour
     {
         switch (current)
         {
+            case HighlightTestTaskManager _: return new Design_DemoTaskManager(this);
             case Design_DemoTaskManager _: return new Design_MaterialTaskManager(this);
             case Design_MaterialTaskManager _: return new Design_CommunicationTaskManager(this);
             case Design_CommunicationTaskManager _: return new Design_InterferenceTaskManager(this);
@@ -235,6 +249,7 @@ public class Game : MonoBehaviour
             case Design_InterferenceTaskManager _: return new Design_CommunicationTaskManager(this);
             case Design_CommunicationTaskManager _: return new Design_MaterialTaskManager(this);
             case Design_MaterialTaskManager _: return new Design_DemoTaskManager(this);
+            case Design_DemoTaskManager _: return new HighlightTestTaskManager(this, startAtEnd: true);
             default: return null;
         }
     }

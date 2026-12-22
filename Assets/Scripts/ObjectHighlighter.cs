@@ -170,230 +170,26 @@ public class ObjectHighlighter : MonoBehaviour
         }
     }
 
-    private void UpdateHighlight(
-    GameObject target,
-    Image highlight)
+    private void UpdateHighlight(GameObject target, Image highlight)
     {
-        Renderer[] renderers =
-            target.GetComponentsInChildren<Renderer>();
-
-        if (renderers.Length == 0)
+        if (!ScreenProjection.TryGetScreenRect(playerCamera, target, out Rect rect))
         {
             highlight.gameObject.SetActive(false);
             return;
         }
 
-        Bounds bounds =
-            renderers[0].bounds;
-
-        for (int i = 1;
-             i < renderers.Length;
-             i++)
-        {
-            bounds.Encapsulate(
-                renderers[i].bounds
-            );
-        }
-
-        // --------------------------------------------------
-        // Check whether the CENTER of the object is in front
-        // of the camera.
-        // --------------------------------------------------
-
-        Vector3 cameraSpaceCenter =
-            playerCamera.transform.InverseTransformPoint(
-                bounds.center
-            );
-
-        if (cameraSpaceCenter.z <= 0f)
-        {
-            highlight.gameObject.SetActive(false);
-            return;
-        }
-
-        // --------------------------------------------------
-        // Project the bounds corners onto the screen.
-        // --------------------------------------------------
-
-        Vector3 min = bounds.min;
-        Vector3 max = bounds.max;
-
-        Vector3[] corners =
-        {
-        new Vector3(min.x, min.y, min.z),
-        new Vector3(min.x, min.y, max.z),
-        new Vector3(min.x, max.y, min.z),
-        new Vector3(min.x, max.y, max.z),
-
-        new Vector3(max.x, min.y, min.z),
-        new Vector3(max.x, min.y, max.z),
-        new Vector3(max.x, max.y, min.z),
-        new Vector3(max.x, max.y, max.z)
-    };
-
-        float minX = float.MaxValue;
-        float maxX = float.MinValue;
-        float minY = float.MaxValue;
-        float maxY = float.MinValue;
-
-        bool anyPointInFront = false;
-
-        // Don't project points that are extremely close
-        // to the camera plane.
-        const float minimumDepth = 0.05f;
-
-        foreach (Vector3 corner in corners)
-        {
-            Vector3 cameraSpacePoint =
-                playerCamera.transform.InverseTransformPoint(
-                    corner
-                );
-
-            // Ignore points behind or extremely close
-            // to the camera plane.
-            if (cameraSpacePoint.z <= minimumDepth)
-                continue;
-
-            Vector3 screenPoint =
-                playerCamera.WorldToScreenPoint(corner);
-
-            if (float.IsNaN(screenPoint.x) ||
-                float.IsNaN(screenPoint.y) ||
-                float.IsInfinity(screenPoint.x) ||
-                float.IsInfinity(screenPoint.y))
-            {
-                continue;
-            }
-
-            anyPointInFront = true;
-
-            minX = Mathf.Min(
-                minX,
-                screenPoint.x
-            );
-
-            maxX = Mathf.Max(
-                maxX,
-                screenPoint.x
-            );
-
-            minY = Mathf.Min(
-                minY,
-                screenPoint.y
-            );
-
-            maxY = Mathf.Max(
-                maxY,
-                screenPoint.y
-            );
-        }
-
-        if (!anyPointInFront)
-        {
-            highlight.gameObject.SetActive(false);
-            return;
-        }
-
-        // --------------------------------------------------
-        // Prevent pathological projections from creating a
-        // full-screen highlight.
-        // --------------------------------------------------
-
-        float width = maxX - minX;
-        float height = maxY - minY;
-
-        if (width <= 0f ||
-            height <= 0f ||
-            width > Screen.width * 2f ||
-            height > Screen.height * 2f)
-        {
-            highlight.gameObject.SetActive(false);
-            return;
-        }
-
-        // --------------------------------------------------
-        // Clamp the projected bounds to the screen.
-        // --------------------------------------------------
-
-        float clampedMinX =
-            Mathf.Clamp(
-                minX,
-                0f,
-                Screen.width
-            );
-
-        float clampedMaxX =
-            Mathf.Clamp(
-                maxX,
-                0f,
-                Screen.width
-            );
-
-        float clampedMinY =
-            Mathf.Clamp(
-                minY,
-                0f,
-                Screen.height
-            );
-
-        float clampedMaxY =
-            Mathf.Clamp(
-                maxY,
-                0f,
-                Screen.height
-            );
-
-        float clampedWidth =
-            clampedMaxX - clampedMinX;
-
-        float clampedHeight =
-            clampedMaxY - clampedMinY;
-
-        // Object is completely outside the screen.
-        if (clampedWidth <= 0f ||
-            clampedHeight <= 0f)
-        {
-            highlight.gameObject.SetActive(false);
-            return;
-        }
-
-        // --------------------------------------------------
-        // Calculate highlight size.
-        // --------------------------------------------------
-
-        float circleSize =
-            Mathf.Max(
-                clampedWidth,
-                clampedHeight
-            ) + padding * 2f;
+        float circleSize = Mathf.Max(rect.width, rect.height) + padding * 2f;
 
         // Final safety check.
-        if (circleSize > Mathf.Max(
-                Screen.width,
-                Screen.height) * 2f)
+        if (circleSize > Mathf.Max(Screen.width, Screen.height) * 2f)
         {
             highlight.gameObject.SetActive(false);
             return;
         }
 
-        // --------------------------------------------------
-        // Position the highlight.
-        // --------------------------------------------------
-
         highlight.gameObject.SetActive(true);
-
-        highlight.rectTransform.position =
-            new Vector3(
-                (clampedMinX + clampedMaxX) / 2f,
-                (clampedMinY + clampedMaxY) / 2f,
-                0f
-            );
-
-        highlight.rectTransform.sizeDelta =
-            new Vector2(
-                circleSize,
-                circleSize
-            );
+        highlight.rectTransform.position = new Vector3(rect.center.x, rect.center.y, 0f);
+        highlight.rectTransform.sizeDelta = new Vector2(circleSize, circleSize);
     }
 
     public void ClearAllHighlights()
