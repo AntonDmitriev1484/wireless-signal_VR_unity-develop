@@ -16,7 +16,9 @@
  *  Which Play steps the dropdown offers: the members of the nested enum PlayStep of the task
  *  manager named in taskManager (e.g. HighlightTestTaskManager.PlayStep). A [Tooltip] on a member
  *  is shown next to the dropdown. The step stores the member's name, so reordering the enum is
- *  safe; renaming a member leaves steps that used it marked missing.
+ *  safe; renaming a member leaves steps that used it marked missing. A member marked
+ *  [EditableText] also shows a Text field: the panel text for that step (empty = the step's
+ *  built-in text).
  *
  *  PlayManager holds no game state - it is only the list. The task manager reads it and runs it
  *  (see HighlightTestTaskManager).
@@ -38,6 +40,10 @@ public class GameplayStep
     [Tooltip("Play: one of the task manager's predefined Play steps.")]
     public string play = "";
 
+    [Tooltip("Play: the panel text, for Play steps that allow it. Empty = the step's built-in text.")]
+    [TextArea(2, 6)]
+    public string text = "";
+
     [Tooltip("Cutscene: played in list order, one step per Next (see CutsceneManager).")]
     public List<CutsceneStep> cutsceneSteps = new();
 
@@ -50,6 +56,10 @@ public class GameplayStep
     public override string ToString() =>
         kind == GameplayStepKind.Play ? $"Play {play}" : $"Cutscene ({cutsceneSteps.Count} steps)";
 }
+
+// On a PlayStep member: its panel text can be set per step in the PlayManager (GameplayStep.text).
+[AttributeUsage(AttributeTargets.Field)]
+public class EditableTextAttribute : Attribute { }
 
 // On a string field holding a task manager's class name: the Inspector shows a dropdown of the
 // task managers that define Play steps.

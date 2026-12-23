@@ -4,9 +4,14 @@
  *    - QA panel (PanelQA): question text, the four answer buttons, Next and Back.
  *    - Gates: WaitPlay holds the lesson until a button (Play/Restart by default, or e.g. Paths
  *      or Map) is pressed; WaitTimer holds it for a while. Both lock Next and the answer buttons
- *      (never Back) and highlight what is being waited on.
+ *      (never Back); WaitPlay also highlights the awaited button. Set together, the panel opens
+ *      once both are done.
  *    - Main menu (PanelMain): the Play/Pause label follows whether anything is animating, and the
- *      Full / Paths / Map buttons are tinted yellow while their visualization is highlighted.
+ *      Full / Paths / Map buttons turn bright (opaque) white while their visualization is on.
+ *
+ *  Yellow is kept for one meaning only: this button must be pressed before Next unlocks (a
+ *  WaitPlay gate). So the buttons' own hover colour, a pale yellow in the scene, is replaced with
+ *  a neutral one at runtime (FindMenuButtons).
  *
  *  The menu buttons are found by the method their onClick calls on Main or Game (FindMenuButtons),
  *  so none of this needs Inspector wiring.
@@ -103,6 +108,8 @@ public class GameUI
 
         foreach (Button button in AllButtons())
         {
+            NeutralHover(button);
+
             for (int i = 0; i < button.onClick.GetPersistentEventCount(); i++)
             {
                 if (!IsLiveCallToUs(button, i)) continue;
@@ -125,6 +132,17 @@ public class GameUI
                 }
             }
         }
+    }
+
+    // Gaze / pointer hover: a slight darkening instead of the scene's pale yellow.
+    private static readonly Color HOVER_COLOR = new Color(0.85f, 0.85f, 0.85f, 1f);
+
+    private static void NeutralHover(Button button)
+    {
+        ColorBlock colors = button.colors;
+        if (colors.highlightedColor == HOVER_COLOR) return;
+        colors.highlightedColor = HOVER_COLOR;
+        button.colors = colors;
     }
 
     private static Button[] AllButtons() =>
@@ -155,8 +173,10 @@ public class GameUI
             if (label != null && label.text != wanted) label.text = wanted;
     }
 
-    // Full / Paths / Map are yellow while highlighted. Awaited buttons are left to the gate.
-    private static readonly Color VIZ_ACTIVE_COLOR = new Color(1f, 0.85f, 0.1f, 1f);
+    // Full / Paths / Map are opaque white while their layer is on; off, they keep their scene
+    // colour (white at 0.4 alpha), so "on" reads as the brighter button. Awaited buttons are left
+    // to the gate.
+    private static readonly Color VIZ_ACTIVE_COLOR = new Color(1f, 1f, 1f, 1f);
     private readonly Dictionary<Button, Color> vizButtonBaseColors = new Dictionary<Button, Color>();
 
     private void RefreshVizButtonHighlights()
@@ -246,7 +266,7 @@ public class GameUI
     private void EndWaitPlay()
     {
         StopAwaitedHighlight();
-        if (releaseOnPress) ReleaseQAButtons();
+        if (releaseOnPress && !WaitTimerPending) ReleaseQAButtons();   // a running timer opens it later
     }
 
     // Open a gate that was set with releaseOnPress: false.
@@ -280,18 +300,22 @@ public class GameUI
         hookedListener = null;
     }
 
+    // The one use of yellow: this button must be pressed before Next unlocks.
+    private static readonly Color AWAITED_COLOR = new Color(1f, 0.85f, 0.1f, 1f);
+
     // Re-applied every frame while waiting: MenuManager's look-to-hover drives the buttons' own
     // colour transitions, which would otherwise wipe the highlight.
     private void ApplyAwaitedHighlight()
     {
         foreach (Button button in awaitedButtons)
             if (button != null && button.targetGraphic != null)
-                button.targetGraphic.color = button.colors.highlightedColor;
+                button.targetGraphic.color = AWAITED_COLOR;
     }
 
     // ---- WaitTimer: the same lock, opened by the clock -----------------------------------------------
 
     private float waitTimerDeadline = -1f;
+    private bool WaitTimerPending => waitTimerDeadline >= 0f;
 
     public void WaitTimer(float seconds)
     {
@@ -310,11 +334,13 @@ public class GameUI
         ReleaseQAButtons();
     }
 
+    // Opens the panel when the time is up - unless a button gate is still waiting, in which case
+    // that gate opens it when its button is pressed.
     private void UpdateWaitTimer()
     {
         if (waitTimerDeadline < 0f || Time.time < waitTimerDeadline) return;
         waitTimerDeadline = -1f;
-        ReleaseQAButtons();
+        if (!highlightingAwaited) ReleaseQAButtons();
     }
 
     // ---- Locking the QA panel ------------------------------------------------------------------------

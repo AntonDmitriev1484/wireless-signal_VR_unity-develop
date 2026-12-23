@@ -30,7 +30,8 @@ Game (MonoBehaviour)                    gameplay: session state, manager chain, 
 └── CurrentTaskManager : ITaskManager   one active at a time; see TaskManagers/
       HighlightTestTaskManager -> Design_DemoTaskManager -> Design_MaterialTaskManager
         -> Design_CommunicationTaskManager -> Design_InterferenceTaskManager   (useDesignStudyManagers)
-      DemoTaskManager -> Task1Manager -> Task2Manager                         (lesson chain)
+      TutorialTaskManager                                   (useDesignStudyManagers off; replaces
+                                                            the old Demo -> Task1 -> Task2 lessons)
 
 Main (MonoBehaviour)                    rendering only: particles, message text, heatmap,
                                         Tx/Rx markers, ray lines. Holds NO game state.
@@ -54,7 +55,9 @@ Assets/Scripts/
   TaskManagers/      ITaskManager + one file per manager
   Spotlight/         SpotlightOverlay, SpotlightTrack/Clip (Timeline), CutscenePlayer,
                      CutsceneManager (Inspector-authored steps), CameraCue
-  Editor/            Inspector drawers (PlayManager dropdowns); editor-only assembly
+  Editor/            Inspector drawers (PlayManager dropdowns), Hierarchy folder icons and
+                     menus; editor-only assembly
+  HierarchyFolder.cs marks an empty GameObject as a Hierarchy folder (GameObject > Folder)
   PlayManager.cs     Inspector-authored running order of Play and Cutscene steps
   TaskManagerBehaviors.cs TaskManagerBehaviors a cutscene step switches on (NextAfterFull, PlayFullOnStart, ...)
   MoveTempParticles.cs  CandidateMarkers.cs  DesignSceneObjects.cs  TrialLog.cs  ...
@@ -71,7 +74,9 @@ Assets/Scripts/
 ## Game Design Context
 - Full button: full paths. Paths button: filtered (strongest) paths. Map button: heatmap. The
   buttons switch each layer between opaque and faded; they never hide it. The heatmap is always
-  on.
+  on. At start Full is on, Paths and Map are off.
+- Button colours: a layer that is on makes its button opaque white. Yellow means only one thing:
+  press this button before Next unlocks (a WaitPlay gate).
 - Colour and opacity follow path power. The colour scale's floor is fixed from `demo_filtered`.
 - [TODO: what each design-study step should teach, and the correct answers that live in code]
 
@@ -83,17 +88,22 @@ Assets/Scripts/
 3. Give it any data files in `Assets/Resources/` and load them through `game.Data`.
 4. Update `STUDY_FLOW.md`.
 
-### Mix gameplay and cutscenes (HighlightTestTaskManager)
-1. Add an empty GameObject named `HighlightTest_Gameplay` with a `PlayManager` on it or on a child.
+### Mix gameplay and cutscenes (HighlightTestTaskManager, TutorialTaskManager)
+Both derive from `GameplayTaskManager<PlayStep>`, which runs the steps; a new manager of this kind
+declares `public enum PlayStep`, names its GameObject, and calls `LoadSteps` in its constructor.
+1. Add an empty GameObject named `HighlightTest_Gameplay` (or `Tutorial_Gameplay`) with a
+   `PlayManager` on it or on a child, and set its Task Manager dropdown to match.
 2. In the PlayManager's Steps, choose Play (a step from the task manager's `PlayStep` enum) or
    Cutscene. A Cutscene step holds its own steps, with the same fields as a CutsceneManager: text,
    viewpoint, focus, transition, highlight targets, order. Steps run in list order.
 3. Place viewpoints with GameObject > Cinemachine > Cinemachine Camera, and mark spots with
    `Assets/Objects/CameraCue.prefab`.
 4. A cutscene step's Behaviors list switches on TaskManagerBehaviors for that step (TaskManagerBehaviors.cs):
-   NextAfter{Full,Paths,Map,Play} lock Next until that button is pressed; Play{Full,Paths}OnStart
-   start the animation.
+   NextAfter{Full,Paths,Map,Play} lock Next until that button is pressed, NextAfter7s for 7 s
+   (both together: Next waits for both); Play{Full,Paths}OnStart start the animation. The enum is
+   saved by number: add new members at the end.
 5. A new Play step is a `PlayStep` member plus a `Question` entry or a case in `ShowPlay`.
+   Mark the member `[EditableText]` to give its steps a Text field (passed to `ShowPlay`).
    Any task manager with a nested `enum PlayStep` shows up in the PlayManager's dropdown.
 
 ### Add a dataset

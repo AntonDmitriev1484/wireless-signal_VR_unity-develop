@@ -13,8 +13,11 @@
  *      HighlightTestTaskManager -> Design_DemoTaskManager -> Design_MaterialTaskManager
  *        -> Design_CommunicationTaskManager
  *        -> Design_InterferenceTaskManager
- *    lessons:
- *      DemoTaskManager -> Task1Manager -> Task2Manager
+ *    tutorial (useDesignStudyManagers off):
+ *      TutorialTaskManager
+ *
+ *  The old lesson managers (DemoTaskManager, Task1Manager, Task2Manager) are kept in
+ *  TaskManagers/ but no longer run.
  */
 
 using System.Collections.Generic;
@@ -54,7 +57,7 @@ public class Game : MonoBehaviour
     [SerializeField] private Sprite highlightCircleSprite;
 
     [Header("Flow")]
-    [SerializeField, Tooltip("Run the design-study managers instead of Demo -> Lesson 1 -> Lesson 2")]
+    [SerializeField, Tooltip("Run the design-study managers instead of the tutorial")]
     private bool useDesignStudyManagers = true;
 
     // ---- What task managers use ------------------------------------------------------------------
@@ -118,7 +121,7 @@ public class Game : MonoBehaviour
 
         CurrentTaskManager = useDesignStudyManagers
             ? new HighlightTestTaskManager(this)
-            : new DemoTaskManager(this);
+            : new TutorialTaskManager(this);
         CurrentTaskManager.DoState();
     }
 
@@ -236,8 +239,7 @@ public class Game : MonoBehaviour
             case Design_MaterialTaskManager _: return new Design_CommunicationTaskManager(this);
             case Design_CommunicationTaskManager _: return new Design_InterferenceTaskManager(this);
 
-            case DemoTaskManager _: return new Task1Manager(this);
-            case Task1Manager _: return new Task2Manager(this);
+            // TutorialTaskManager is the whole tutorial chain: it matches nothing and stays.
             default: return null;
         }
     }

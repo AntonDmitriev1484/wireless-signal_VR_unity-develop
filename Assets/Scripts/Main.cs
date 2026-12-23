@@ -16,6 +16,7 @@
  *                             FADED_RAY_ALPHA.
  *    - Map   (HeatmapOpaque): heatmap cells at 1, else FADED_HEATMAP_ALPHA. The heatmap is always
  *                             on; a cell stays transparent until its first path arrives.
+ *  At start Full is on (opaque) and Paths and Map are off (faded).
  */
 
 using System;
@@ -147,9 +148,9 @@ public class Main : MonoBehaviour
     public const float FADED_RAY_ALPHA = 0.1f;
     public const float FADED_HEATMAP_ALPHA = 0.5f;
 
-    public bool FullOpaque { get; private set; }
-    public bool RaysOpaque { get; private set; } = true;
-    public bool HeatmapOpaque { get; private set; } = true;
+    public bool FullOpaque { get; private set; } = true;
+    public bool RaysOpaque { get; private set; }
+    public bool HeatmapOpaque { get; private set; }
 
     // Full button.
     public void ToggleFullHighlight()

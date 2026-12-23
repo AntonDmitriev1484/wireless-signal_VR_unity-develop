@@ -12,6 +12,8 @@ and file paths are given for every screen).
 | Part | File |
 |---|---|
 | Manager chain, Next / Back | [Game.cs](Game.cs) |
+| Tutorial | [TaskManagers/TutorialTaskManager.cs](TaskManagers/TutorialTaskManager.cs), steps from the `Tutorial_Gameplay` PlayManager in the scene |
+| Play / cutscene step runner | [TaskManagers/GameplayTaskManager.cs](TaskManagers/GameplayTaskManager.cs) |
 | Demo | [TaskManagers/DemoTaskManager.cs](TaskManagers/DemoTaskManager.cs) |
 | Lesson 1 | [TaskManagers/Task1Manager.cs](TaskManagers/Task1Manager.cs) |
 | Lesson 2 | [TaskManagers/Task2Manager.cs](TaskManagers/Task2Manager.cs) |
@@ -31,8 +33,16 @@ One `ITaskManager` is active at a time, held in `Game.CurrentTaskManager`. When 
 manager reports `IsComplete`, `ButtonNext()` swaps in the next one:
 
 ```
-DemoTaskManager  ->  Task1Manager  ->  Task2Manager  ->  (stays)
+TutorialTaskManager  ->  (stays)                    useDesignStudyManagers off
+HighlightTestTaskManager -> Design_Demo -> ...      useDesignStudyManagers on
 ```
+
+> **The tutorial replaces the old lesson chain** `DemoTaskManager -> Task1Manager -> Task2Manager`.
+> Those managers are still in the code but no longer run; sections 2 onwards describe them as they
+> were. The tutorial's screens are authored in the scene (the `Tutorial_Gameplay` PlayManager), so
+> they are not listed here. Without that object it runs Welcome -> FreeRoam -> TryPlay (see
+> `TutorialTaskManager.FallbackSteps`), then shows "Tutorial complete! Thank you." and writes the
+> trial log.
 
 Every manager implements four methods:
 
@@ -66,8 +76,9 @@ A screen can block **Next** until the participant does something. Three mechanis
 | Deferred gate | `WaitPlay(releaseOnPlayPress: false)` | The caller releases it — used where the animation must *finish*, not merely start |
 | Timer gate | `WaitTimer(seconds)` | A fixed time has elapsed |
 
-While a gate is closed the QA panel is locked and the awaited button is tinted with its highlight
-colour. **Back is never gated** — a participant can always step out of a screen.
+While a gate is closed the QA panel is locked and the awaited button is tinted yellow, the only
+use of yellow on the menus. (Full / Paths / Map turn opaque white while their layer is on; at start
+Full is on and Paths and Map are off.) **Back is never gated** — a participant can always step out of a screen.
 
 **Animations never auto-play.** Every animation in the study is started by the participant pressing
 Play or Re-start.

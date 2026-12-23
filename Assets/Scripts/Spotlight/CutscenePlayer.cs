@@ -42,12 +42,18 @@ public class CutscenePlayer : MonoBehaviour
         Director.playableAsset = timeline;
     }
 
-    // Jump to `from` and play until `to`, then hold there and call onReached. from == to just
-    // shows that frame. Always played (never only evaluated while paused): Cinemachine's timeline
-    // mixer ignores its clips unless the graph is playing.
+    // Holds land this much before `to`. A range usually ends exactly where the next one's clips
+    // start and this one's end, and Timeline counts a clip as over at its end time and as already
+    // on at its start time - so holding at `to` itself would show the next section's camera, or no
+    // camera at all (Cinemachine then drops back to the player's view). 1 ms is never visible.
+    private const double HOLD_EARLY = 1e-3;
+
+    // Jump to `from` and play until (just before) `to`, then hold there and call onReached.
+    // from == to just shows that frame. Always played (never only evaluated while paused):
+    // Cinemachine's timeline mixer ignores its clips unless the graph is playing.
     public void PlayRange(double from, double to, Action onReached = null)
     {
-        stopAt = Math.Max(from, to);
+        stopAt = Math.Max(from, to - HOLD_EARLY);
         this.onReached = onReached;
         Director.time = from;
         Director.Play();

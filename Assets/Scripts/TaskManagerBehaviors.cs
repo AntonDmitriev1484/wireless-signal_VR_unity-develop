@@ -4,8 +4,9 @@
  *  Hook.Apply when it shows the step.
  *
  *    NextAfter...   Next (and the answer buttons) stay locked until the participant presses that
- *                   menu button. Uses GameUI.WaitPlay, so the awaited button is highlighted, and
- *                   Back still works (it releases the gate).
+ *                   menu button (GameUI.WaitPlay: the awaited button is tinted yellow), or until
+ *                   the time has passed (NextAfter7s, GameUI.WaitTimer). A button and the timer
+ *                   together: Next waits for both. Back still works (it releases the gates).
  *    Play...OnStart the particle animation restarts and plays as soon as the step is shown, with
  *                   the named layer made opaque.
  *
@@ -21,6 +22,8 @@ using System.Collections.Generic;
 using UnityEngine;
 using UnityEngine.UI;
 
+// Saved in the scene by number: add new members at the END, never in between or reordered,
+// or existing steps change behaviour.
 public enum TaskManagerBehavior
 {
     // ---- gates
@@ -32,6 +35,9 @@ public enum TaskManagerBehavior
     // ---- actions
     [Tooltip("Make the full paths opaque, then restart and play the animation.")] PlayFullOnStart,
     [Tooltip("Make the filtered paths opaque (full faded), then restart and play the animation.")] PlayPathsOnStart,
+
+    // ---- gates (continued)
+    [Tooltip("Next unlocks 7 seconds after the step is shown.")] NextAfter7s,
 }
 
 public static class Hook
@@ -55,12 +61,14 @@ public static class Hook
         TaskManagerBehavior.NextAfterPaths => true,
         TaskManagerBehavior.NextAfterMap => true,
         TaskManagerBehavior.NextAfterPlay => true,
+        TaskManagerBehavior.NextAfter7s => true,
         _ => false,
     };
 
     // ---- Gates ------------------------------------------------------------------------------------
 
-    // One gate at a time: GameUI holds a single WaitPlay, so a second NextAfter... replaces the first.
+    // One button gate at a time: GameUI holds a single WaitPlay, so a second button NextAfter...
+    // replaces the first. The timer is separate and combines with it.
     private static void Gate(TaskManagerBehavior behavior, Game game)
     {
         GameUI ui = game.UI;
@@ -70,6 +78,7 @@ public static class Hook
             case TaskManagerBehavior.NextAfterPaths: WaitFor(ui, ui.RaysButton, "Paths"); break;
             case TaskManagerBehavior.NextAfterMap: WaitFor(ui, ui.HeatmapButton, "Map"); break;
             case TaskManagerBehavior.NextAfterPlay: ui.WaitPlay(); break;
+            case TaskManagerBehavior.NextAfter7s: ui.WaitTimer(7f); break;
         }
     }
 
