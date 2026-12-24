@@ -1,7 +1,9 @@
 /*
  *  GameUI: the participant-facing menus, driven by Game and the task managers.
  *
- *    - QA panel (PanelQA): question text, the four answer buttons, Next and Back.
+ *    - QA panel (PanelQA): question text, the four answer buttons, Next and Back; or, in place of
+ *      the answer buttons, a white text box (ShowTextEntry) that keeps Next locked until
+ *      something has been typed in it.
  *    - Gates: WaitPlay holds the lesson until a button (Play/Restart by default, or e.g. Paths
  *      or Map) is pressed; WaitTimer holds it for a while. Both lock Next and the answer buttons
  *      (never Back); WaitPlay also highlights the awaited button. Set together, the panel opens
@@ -21,6 +23,7 @@ using System.Collections.Generic;
 using TMPro;
 using UnityEngine;
 using UnityEngine.Events;
+using UnityEngine.EventSystems;
 using UnityEngine.UI;
 
 public class GameUI
@@ -266,7 +269,7 @@ public class GameUI
     private void EndWaitPlay()
     {
         StopAwaitedHighlight();
-        if (releaseOnPress && !WaitTimerPending) ReleaseQAButtons();   // a running timer opens it later
+        if (releaseOnPress) OpenIfNoOtherGate();   // a running timer or an empty text box keeps it shut
     }
 
     // Open a gate that was set with releaseOnPress: false.
@@ -340,7 +343,127 @@ public class GameUI
     {
         if (waitTimerDeadline < 0f || Time.time < waitTimerDeadline) return;
         waitTimerDeadline = -1f;
-        if (!highlightingAwaited) ReleaseQAButtons();
+        OpenIfNoOtherGate();
+    }
+
+    // Open the panel unless a button gate, a timer or an empty text box still holds it.
+    private void OpenIfNoOtherGate()
+    {
+        if (!highlightingAwaited && !WaitTimerPending && !textGateLocked) ReleaseQAButtons();
+    }
+
+    // ---- Text entry: a white text box in place of the answer buttons ---------------------------------
+
+    // Where the answer row sits (AnsA-D: anchored to the top centre of PanelQA, just above it).
+    private const float TEXT_ENTRY_WIDTH = 310f;    // the A-D row: 4 buttons of 70, centres 80 apart
+    private const float TEXT_ENTRY_HEIGHT = 34f;    // the buttons' height
+    private const float TEXT_ENTRY_GAP = 8f;
+    private const float TEXT_ENTRY_FONT_SIZE = 16f;
+    private const string TEXT_ENTRY_PLACEHOLDER = "Type here...";
+
+    private TMP_InputField textEntry;
+    private bool textGateLocked;                     // Next held shut until the box has text
+    private System.Action<string> onTextEntryChanged;
+
+    // True while the participant is typing into a text box: keyboard shortcuts (E for the menu, T
+    // to play, R for the design menu) leave the keys to the box.
+    public static bool IsTyping
+    {
+        get
+        {
+            GameObject selected = EventSystem.current != null ? EventSystem.current.currentSelectedGameObject : null;
+            return selected != null && selected.TryGetComponent(out TMP_InputField field) && field.isFocused;
+        }
+    }
+
+    // Show the box holding `text` (what was typed before, or null) and lock Next until it is not
+    // blank. onChanged gets every edit.
+    public void ShowTextEntry(string text, System.Action<string> onChanged)
+    {
+        EnsureTextEntry();
+        if (textEntry == null) return;
+
+        onTextEntryChanged = null;   // the initial text is not an edit
+        textEntry.SetTextWithoutNotify(text ?? "");
+        onTextEntryChanged = onChanged;
+        textEntry.gameObject.SetActive(true);
+        UpdateTextGate();
+    }
+
+    public void HideTextEntry()
+    {
+        onTextEntryChanged = null;
+        if (textEntry != null && textEntry.gameObject.activeSelf)
+        {
+            textEntry.DeactivateInputField();
+            textEntry.gameObject.SetActive(false);
+        }
+
+        if (textGateLocked)
+        {
+            textGateLocked = false;
+            OpenIfNoOtherGate();
+        }
+    }
+
+    // Set every time, not only on a change: Back may have opened the panel underneath.
+    private void UpdateTextGate()
+    {
+        if (string.IsNullOrWhiteSpace(textEntry.text))
+        {
+            textGateLocked = true;
+            qaLocked = true;
+            SetGatedButtonsInteractable(false);
+        }
+        else if (textGateLocked)
+        {
+            textGateLocked = false;
+            OpenIfNoOtherGate();
+        }
+    }
+
+    // Built once, under PanelQA, in the answer row's place. MenuManager shows and hides it with the
+    // other QA controls (its CanvasGroup); this class owns whether it is active.
+    private void EnsureTextEntry()
+    {
+        if (textEntry != null) return;
+        Transform panel = answerButtonObjs.Length > 0 && answerButtonObjs[0] != null ? answerButtonObjs[0].transform.parent : null;
+        if (panel == null) { Debug.LogWarning("GameUI: no QA panel for the text box."); return; }
+
+        GameObject go = TMP_DefaultControls.CreateInputField(new TMP_DefaultControls.Resources());
+        go.name = "TextEntry";
+        go.transform.SetParent(panel, false);
+
+        RectTransform rect = (RectTransform)go.transform;
+        rect.anchorMin = rect.anchorMax = new Vector2(0.5f, 1f);
+        rect.pivot = new Vector2(0.5f, 0f);
+        rect.anchoredPosition = new Vector2(0f, TEXT_ENTRY_GAP);
+        rect.sizeDelta = new Vector2(TEXT_ENTRY_WIDTH, TEXT_ENTRY_HEIGHT);
+
+        if (go.TryGetComponent(out Image background)) background.color = Color.white;
+
+        textEntry = go.GetComponent<TMP_InputField>();
+        textEntry.lineType = TMP_InputField.LineType.MultiLineSubmit;   // wraps; Enter finishes
+        textEntry.textComponent.color = Color.black;
+        textEntry.textComponent.fontSize = TEXT_ENTRY_FONT_SIZE;
+        textEntry.textComponent.textWrappingMode = TextWrappingModes.Normal;
+        if (textEntry.placeholder is TextMeshProUGUI placeholder)
+        {
+            placeholder.text = TEXT_ENTRY_PLACEHOLDER;
+            placeholder.fontSize = TEXT_ENTRY_FONT_SIZE;
+            placeholder.color = new Color(0.45f, 0.45f, 0.45f, 1f);
+        }
+        textEntry.onValueChanged.AddListener(value =>
+        {
+            UpdateTextGate();
+            onTextEntryChanged?.Invoke(value);
+        });
+
+        CanvasGroup group = go.AddComponent<CanvasGroup>();
+        group.alpha = MenuManager.IsOpen ? 1f : 0f;
+        group.blocksRaycasts = MenuManager.IsOpen;
+
+        go.SetActive(false);
     }
 
     // ---- Locking the QA panel ------------------------------------------------------------------------

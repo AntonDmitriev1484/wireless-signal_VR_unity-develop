@@ -101,13 +101,12 @@ public static class Hook
         switch (behavior)
         {
             case TaskManagerBehavior.PlayFullOnStart:
-                if (!main.FullOpaque) main.ToggleFullHighlight();
+                main.SelectVisualization(Main.Visualization.Full);
                 PlayFromStart(main);
                 break;
 
             case TaskManagerBehavior.PlayPathsOnStart:
-                if (main.FullOpaque) main.ToggleFullHighlight();
-                if (!main.RaysOpaque) main.ToggleRays();
+                main.SelectVisualization(Main.Visualization.Paths);
                 PlayFromStart(main);
                 break;
         }

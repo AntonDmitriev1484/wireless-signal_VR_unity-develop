@@ -35,6 +35,11 @@ public class TutorialTaskManager : GameplayTaskManager<TutorialTaskManager.PlayS
 
         [Tooltip("Question: where does the signal start? The answer is stored and Next waits for one.")]
         SignalSource,
+
+        [Tooltip("Free movement, with a text box in place of the answer buttons. Next unlocks once something is typed; the text is logged. Its prompt can be set below (empty = the built-in prompt).")]
+        [EditableText]
+        [TextEntry]
+        FreeRoamTextEntry,
     }
 
     private static readonly Dictionary<PlayStep, Question> QUESTIONS = new()
@@ -58,6 +63,8 @@ public class TutorialTaskManager : GameplayTaskManager<TutorialTaskManager.PlayS
         LoadSteps(startAtEnd);
     }
 
+    private const string FREE_ROAM_TEXT_ENTRY_TEXT = "Walk around and look at the room.\n\nDescribe what you found in the box below, then press Next.";
+
     private const string FREE_ROAM_TEXT = "Walk around and look at the room.\n\nPress Next when you are ready.";
 
     protected override void ShowPlay(PlayStep play, string text)
@@ -70,6 +77,10 @@ public class TutorialTaskManager : GameplayTaskManager<TutorialTaskManager.PlayS
 
             case PlayStep.FreeRoam:
                 ui.QuestionText.text = text ?? FREE_ROAM_TEXT;
+                break;
+
+            case PlayStep.FreeRoamTextEntry:
+                ui.QuestionText.text = text ?? FREE_ROAM_TEXT_ENTRY_TEXT;
                 break;
 
             case PlayStep.TryPlay:

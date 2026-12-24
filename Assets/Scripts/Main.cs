@@ -16,7 +16,8 @@
  *                             FADED_RAY_ALPHA.
  *    - Map   (HeatmapOpaque): heatmap cells at 1, else FADED_HEATMAP_ALPHA. The heatmap is always
  *                             on; a cell stays transparent until its first path arrives.
- *  At start Full is on (opaque) and Paths and Map are off (faded).
+ *  Only one is on at a time (a radio group): pressing a button makes its layer opaque and fades
+ *  the other two; pressing the one that is already on leaves it on. At start Full is on.
  */
 
 using System;
@@ -148,33 +149,46 @@ public class Main : MonoBehaviour
     public const float FADED_RAY_ALPHA = 0.1f;
     public const float FADED_HEATMAP_ALPHA = 0.5f;
 
-    public bool FullOpaque { get; private set; } = true;
-    public bool RaysOpaque { get; private set; }
-    public bool HeatmapOpaque { get; private set; }
+    public enum Visualization { Full, Paths, Map }
+
+    // The one layer drawn opaque; the other two are faded.
+    public Visualization SelectedVisualization { get; private set; } = Visualization.Full;
+
+    public bool FullOpaque => SelectedVisualization == Visualization.Full;
+    public bool RaysOpaque => SelectedVisualization == Visualization.Paths;
+    public bool HeatmapOpaque => SelectedVisualization == Visualization.Map;
+
+    // Make one layer opaque and fade the others. Applies while paused or finished too.
+    public void SelectVisualization(Visualization visualization)
+    {
+        if (visualization == SelectedVisualization) return;
+
+        bool heatmapChanged = visualization == Visualization.Map || SelectedVisualization == Visualization.Map;
+        SelectedVisualization = visualization;
+
+        RefreshParticleAppearance();
+        if (heatmapChanged)
+        {
+            if (HeatmapShown) RedrawHeatmap();
+            else ShowHeatmap();
+        }
+    }
+
+    // The menu buttons call these by name (GameUI.FindMenuButtons finds the buttons by them), so
+    // they keep their old Toggle names although they now select.
 
     // Full button.
-    public void ToggleFullHighlight()
-    {
-        FullOpaque = !FullOpaque;
-        RefreshParticleAppearance();   // applies while paused or finished too
-    }
+    public void ToggleFullHighlight() => SelectVisualization(Visualization.Full);
 
     // Paths button. A live temporary animation (Task2) takes the press over.
     public void ToggleRays()
     {
         if (MoveTempParticles.ToggleRaysAll()) return;
-
-        RaysOpaque = !RaysOpaque;
-        RefreshParticleAppearance();
+        SelectVisualization(Visualization.Paths);
     }
 
     // Map button.
-    public void ToggleHeatmap()
-    {
-        HeatmapOpaque = !HeatmapOpaque;
-        if (HeatmapShown) RedrawHeatmap();
-        else ShowHeatmap();
-    }
+    public void ToggleHeatmap() => SelectVisualization(Visualization.Map);
 
     // ==============================================================================================
     // Particles: setup and movement

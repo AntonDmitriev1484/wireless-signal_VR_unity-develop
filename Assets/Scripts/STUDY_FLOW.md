@@ -77,8 +77,8 @@ A screen can block **Next** until the participant does something. Three mechanis
 | Timer gate | `WaitTimer(seconds)` | A fixed time has elapsed |
 
 While a gate is closed the QA panel is locked and the awaited button is tinted yellow, the only
-use of yellow on the menus. (Full / Paths / Map turn opaque white while their layer is on; at start
-Full is on and Paths and Map are off.) **Back is never gated** — a participant can always step out of a screen.
+use of yellow on the menus. (Full / Paths / Map work as radio buttons: one layer is opaque at a time
+and its button turns opaque white; at start it is Full.) **Back is never gated** — a participant can always step out of a screen.
 
 **Animations never auto-play.** Every animation in the study is started by the participant pressing
 Play or Re-start.

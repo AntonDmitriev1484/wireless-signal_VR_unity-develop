@@ -16,6 +16,9 @@
  *  Running the steps (list order, one Next each):
  *    Play       the player moves freely. A question step shows its options on the answer
  *               buttons; the choice is kept (Answers), logged to TrialLog, and Next waits for one.
+ *               A step whose PlayStep member is marked [TextEntry] shows a text box instead; what
+ *               is typed is kept per step (Back and Next keep it), Next waits until it is not
+ *               blank, and it is logged with TrialLog.TextAnswer when Next is pressed.
  *    Cutscene   the step's own cutscene, built into a CutsceneManager at load (on a runtime child
  *               of the PlayManager). One of its steps per Next; each cutscene step's behaviors
  *               (TaskManagerBehaviors.cs) are applied when it is shown. After its last step its
@@ -25,6 +28,7 @@
 
 using System;
 using System.Collections.Generic;
+using System.Reflection;
 using TMPro;
 using UnityEngine;
 using UnityEngine.UI;
@@ -51,6 +55,20 @@ public abstract class GameplayTaskManager<TPlay> : ITaskManager where TPlay : st
     private static readonly char[] LETTERS = { 'A', 'B', 'C', 'D' };
     private static readonly Color SELECTED = Color.white;   // opaque: brighter than the others. Yellow means "press to continue" (GameUI)
     private static readonly Dictionary<TPlay, Question> NO_QUESTIONS = new();
+
+    // The PlayStep members marked [TextEntry].
+    private static readonly HashSet<TPlay> TEXT_ENTRY_STEPS = FindTextEntrySteps();
+
+    private static HashSet<TPlay> FindTextEntrySteps()
+    {
+        HashSet<TPlay> found = new();
+        foreach (TPlay play in Enum.GetValues(typeof(TPlay)))
+        {
+            FieldInfo field = typeof(TPlay).GetField(play.ToString(), BindingFlags.Public | BindingFlags.Static);
+            if (field != null && field.IsDefined(typeof(TextEntryAttribute))) found.Add(play);
+        }
+        return found;
+    }
 
     // ---- What a subclass provides ----------------------------------------------------------------
 
@@ -83,6 +101,9 @@ public abstract class GameplayTaskManager<TPlay> : ITaskManager where TPlay : st
     // revisited question shows its answer.
     private readonly Dictionary<TPlay, int> answers = new();
     protected IReadOnlyDictionary<TPlay, int> Answers => answers;
+
+    // What was typed into each text-entry step, by step index.
+    private readonly Dictionary<int, string> typed = new();
 
     private readonly Image[] buttonImages = new Image[4];
     private readonly TextMeshProUGUI[] buttonLabels = new TextMeshProUGUI[4];
@@ -127,10 +148,19 @@ public abstract class GameplayTaskManager<TPlay> : ITaskManager where TPlay : st
             if (!answers.TryGetValue(step.play, out int chosen)) return;   // Next waits for an answer
             TrialLog.Answer(TaskName, step.play.ToString(), 0, LETTERS[chosen], true);
         }
+        else if (TEXT_ENTRY_STEPS.Contains(step.play))
+        {
+            if (!typed.TryGetValue(index, out string text) || string.IsNullOrWhiteSpace(text)) return;   // Next waits for text
+            TrialLog.TextAnswer(TaskName, step.play.ToString(), index, text.Trim());
+        }
 
         index++;
         sub = 0;
-        if (IsComplete) ResetButtons();
+        if (IsComplete)
+        {
+            ResetButtons();
+            ui.HideTextEntry();
+        }
     }
 
     public void Back()
@@ -155,10 +185,14 @@ public abstract class GameplayTaskManager<TPlay> : ITaskManager where TPlay : st
         if (IsComplete)
         {
             ResetButtons();
+            ui.HideTextEntry();
             ShowComplete();
             return;
         }
         Step step = steps[index];
+
+        bool textEntry = !step.IsCutscene && TEXT_ENTRY_STEPS.Contains(step.play);
+        if (!textEntry) ui.HideTextEntry();
 
         if (step.IsCutscene)
         {
@@ -184,6 +218,13 @@ public abstract class GameplayTaskManager<TPlay> : ITaskManager where TPlay : st
 
         ResetButtons();
         ShowPlay(step.play, step.text);
+
+        if (textEntry)
+        {
+            int stepIndex = index;
+            ui.ShowTextEntry(typed.TryGetValue(stepIndex, out string text) ? text : null,
+                value => typed[stepIndex] = value);
+        }
     }
 
     public void OnAnswerSelected(int answerIdx)

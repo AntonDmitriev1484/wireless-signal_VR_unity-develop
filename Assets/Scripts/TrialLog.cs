@@ -6,7 +6,8 @@
  *    Trial_<MM_DD_YY>_<HH_MM>_viz_usage.json   when the heatmap, the ray lines and the particle
  *                                              animation were on screen
  *    Trial_<MM_DD_YY>_<HH_MM>_answers.json     every multiple-choice option press, and which of
- *                                              them were submitted with Next
+ *                                              them were submitted with Next; for a text-entry
+ *                                              step, the text that was submitted ("answer")
  *
  *  Both land in <game root>/Trials - the project folder in the editor, the folder holding the
  *  executable in a build. Times are Unix epoch seconds with a fractional part, so two events in the
@@ -42,6 +43,7 @@ public static class TrialLog
         public string name;     // question name
         public int set;         // counterbalancing set, 0 where the task has none
         public char answer;
+        public string text;     // a text-entry step's text; null for a multiple-choice press
         public bool submitted;  // false = the option was previewed, true = it was sent with Next
         public double time;
     }
@@ -121,6 +123,22 @@ public static class TrialLog
         });
     }
 
+    // A text-entry step's text, logged when it is submitted with Next. Written as the "answer".
+    public static void TextAnswer(string task, string name, int set, string text)
+    {
+        if (!sessionStarted) return;
+
+        answerEvents.Add(new AnswerEvent
+        {
+            task = task,
+            name = name,
+            set = set,
+            text = text ?? "",
+            submitted = true,
+            time = Now,
+        });
+    }
+
     // ------------------------------------------------------------------
     // Output
     // ------------------------------------------------------------------
@@ -190,7 +208,7 @@ public static class TrialLog
                 .Append($"\t\t\"task\": \"{Escape(e.task)}\",\n")
                 .Append($"\t\t\"name\": \"{Escape(e.name)}\",\n")
                 .Append($"\t\t\"set\": {e.set.ToString(CultureInfo.InvariantCulture)},\n")
-                .Append($"\t\t\"answer\": \"{e.answer}\",\n")
+                .Append($"\t\t\"answer\": \"{(e.text != null ? Escape(e.text) : Escape(e.answer.ToString()))}\",\n")
                 .Append($"\t\t\"submitted\": {(e.submitted ? "true" : "false")},\n")
                 .Append($"\t\t\"time\": {Seconds(e.time)}\n")
                 .Append(i < answerEvents.Count - 1 ? "\t},\n" : "\t}\n");
@@ -203,6 +221,27 @@ public static class TrialLog
     // comma for a decimal point - the machine's locale must not change the file.
     private static string Seconds(double time) => time.ToString("F3", CultureInfo.InvariantCulture);
 
-    private static string Escape(string s) =>
-        string.IsNullOrEmpty(s) ? "" : s.Replace("\\", "\\\\").Replace("\"", "\\\"");
+    // JSON string escaping: quotes, backslashes and control characters (typed text can hold them).
+    private static string Escape(string s)
+    {
+        if (string.IsNullOrEmpty(s)) return "";
+
+        StringBuilder sb = new StringBuilder(s.Length);
+        foreach (char c in s)
+        {
+            switch (c)
+            {
+                case '"': sb.Append("\\\""); break;
+                case '\\': sb.Append("\\\\"); break;
+                case '\n': sb.Append("\\n"); break;
+                case '\r': sb.Append("\\r"); break;
+                case '\t': sb.Append("\\t"); break;
+                default:
+                    if (c < ' ') sb.Append("\\u").Append(((int)c).ToString("x4", CultureInfo.InvariantCulture));
+                    else sb.Append(c);
+                    break;
+            }
+        }
+        return sb.ToString();
+    }
 }

@@ -22189,25 +22189,8 @@ MonoBehaviour:
     play: FreeRoam
     text: 
     cutsceneSteps:
-    - text: In this game, you're going to see how WiFi behaves indoors.\nPress 'Play'
-        to see what a WiFi signal looks like.
+    - text: Press 'Play' to see what a WiFi signal looks like. Then press 'Next'.
       viewpoint: {fileID: 1954677105}
-      focus: {fileID: 0}
-      transition:
-        Style: 6
-        Time: 1
-        CustomCurve:
-          serializedVersion: 2
-          m_Curve: []
-          m_PreInfinity: 0
-          m_PostInfinity: 0
-          m_RotationOrder: 0
-      highlight: []
-      highlightRuntime: 
-      order: 1
-      behaviors: 03000000
-    - text: This is your router
-      viewpoint: {fileID: 726034300}
       focus: {fileID: 0}
       transition:
         Style: 6
@@ -22221,8 +22204,8 @@ MonoBehaviour:
       highlight: []
       highlightRuntime: 
       order: 1
-      behaviors: 0400000006000000
-    - text: Your router uses antenna to transmit the signal
+      behaviors: 03000000
+    - text: This is your router sitting on the table
       viewpoint: {fileID: 726034300}
       focus: {fileID: 0}
       transition:
@@ -22237,8 +22220,24 @@ MonoBehaviour:
       highlight: []
       highlightRuntime: 00000000
       order: 1
-      behaviors: 0400000006000000
-    - text: The signal reaches your TV
+      behaviors: 
+    - text: It sends the WiFi signal out into the room
+      viewpoint: {fileID: 726034300}
+      focus: {fileID: 0}
+      transition:
+        Style: 6
+        Time: 1
+        CustomCurve:
+          serializedVersion: 2
+          m_Curve: []
+          m_PreInfinity: 0
+          m_PostInfinity: 0
+          m_RotationOrder: 4
+      highlight: []
+      highlightRuntime: 
+      order: 1
+      behaviors: 04000000
+    - text: The WiFi signal reaches your TV
       viewpoint: {fileID: 950467217}
       focus: {fileID: 0}
       transition:
@@ -22253,9 +22252,9 @@ MonoBehaviour:
       highlight: []
       highlightRuntime: 
       order: 1
-      behaviors: 0400000006000000
-    - text: Your TV uses antenna to receive the signal
-      viewpoint: {fileID: 950467217}
+      behaviors: 04000000
+    - text: The signal interacts with the whole room. Not all of it travels to the TV.
+      viewpoint: {fileID: 1954677105}
       focus: {fileID: 0}
       transition:
         Style: 6
@@ -22267,9 +22266,40 @@ MonoBehaviour:
           m_PostInfinity: 0
           m_RotationOrder: 4
       highlight: []
-      highlightRuntime: 01000000
+      highlightRuntime: 
       order: 1
-      behaviors: 0400000006000000
+      behaviors: 04000000
+    - text: Press 'Paths' to highlight the signal that travels between the router and TV.
+      viewpoint: {fileID: 1954677105}
+      focus: {fileID: 0}
+      transition:
+        Style: 6
+        Time: 1
+        CustomCurve:
+          serializedVersion: 2
+          m_Curve: []
+          m_PreInfinity: 0
+          m_PostInfinity: 0
+          m_RotationOrder: 4
+      highlight: []
+      highlightRuntime: 
+      order: 1
+      behaviors: 01000000
+    onFinish: 0
+    finishTransition:
+      Style: 0
+      Time: 0
+      CustomCurve:
+        serializedVersion: 2
+        m_Curve: []
+        m_PreInfinity: 0
+        m_PostInfinity: 0
+        m_RotationOrder: 0
+  - kind: 0
+    play: FreeRoamTextEntry
+    text: Some paths that the signal takes are stronger than others. Find the path that's
+      the strongest, when you find it, describe this path in the text box below.
+    cutsceneSteps: []
     onFinish: 0
     finishTransition:
       Style: 0

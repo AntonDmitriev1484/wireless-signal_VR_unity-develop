@@ -267,7 +267,7 @@ public class Game : MonoBehaviour
     {
         // Fully qualified: a `using UnityEngine.InputSystem` here would clash with UIElements types.
         UnityEngine.InputSystem.Keyboard keyboard = UnityEngine.InputSystem.Keyboard.current;
-        if (keyboard == null || !keyboard.tKey.wasPressedThisFrame) return;
+        if (keyboard == null || !keyboard.tKey.wasPressedThisFrame || GameUI.IsTyping) return;
 
         bool stillMoving;
         bool finished;

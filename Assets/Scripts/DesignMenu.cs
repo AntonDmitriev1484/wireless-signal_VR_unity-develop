@@ -78,7 +78,7 @@ public class DesignMenu : MonoBehaviour
         if (main == null || cam == null) return;
 
         Keyboard keyboard = Keyboard.current;
-        if (keyboard != null && keyboard.rKey.wasPressedThisFrame)
+        if (keyboard != null && keyboard.rKey.wasPressedThisFrame && !GameUI.IsTyping)
         {
             if (IsOpen) Close();
             else Open();

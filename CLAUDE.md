@@ -73,8 +73,8 @@ Assets/Scripts/
 
 ## Game Design Context
 - Full button: full paths. Paths button: filtered (strongest) paths. Map button: heatmap. The
-  buttons switch each layer between opaque and faded; they never hide it. The heatmap is always
-  on. At start Full is on, Paths and Map are off.
+  buttons make a layer opaque or faded; they never hide it. The heatmap is always on. Only one
+  layer is opaque at a time (radio buttons, `Main.SelectVisualization`); at start it is Full.
 - Button colours: a layer that is on makes its button opaque white. Yellow means only one thing:
   press this button before Next unlocks (a WaitPlay gate).
 - Colour and opacity follow path power. The colour scale's floor is fixed from `demo_filtered`.
@@ -103,7 +103,9 @@ declares `public enum PlayStep`, names its GameObject, and calls `LoadSteps` in 
    (both together: Next waits for both); Play{Full,Paths}OnStart start the animation. The enum is
    saved by number: add new members at the end.
 5. A new Play step is a `PlayStep` member plus a `Question` entry or a case in `ShowPlay`.
-   Mark the member `[EditableText]` to give its steps a Text field (passed to `ShowPlay`).
+   Mark the member `[EditableText]` to give its steps a Text field (passed to `ShowPlay`), and
+   `[TextEntry]` to show a text box instead of the answer buttons (Next waits for text; the text
+   is logged with `TrialLog.TextAnswer`).
    Any task manager with a nested `enum PlayStep` shows up in the PlayManager's dropdown.
 
 ### Add a dataset

@@ -1,4 +1,5 @@
 using UnityEngine;
+using UnityEngine.EventSystems;
 using UnityEngine.InputSystem;
 using UnityEngine.UI;
 
@@ -15,7 +16,10 @@ using UnityEngine.UI;
 //   - the QA gate locks every button under the answer buttons' parent, so AnsA-D, Back and Next
 //     must stay direct children of PanelQA
 //   - QA buttons are hidden with a CanvasGroup, never SetActive, because the task managers own
-//     their active state and the gate owns Button.interactable
+//     their active state and the gate owns Button.interactable. The same goes for the text box
+//     GameUI adds to PanelQA at runtime; the controls are re-collected on every open / close so
+//     it is included.
+//   - E does nothing while a text box has focus (GameUI.IsTyping), so it can be typed.
 public class MenuManager : MonoBehaviour
 {
     [Header("Menu")]
@@ -33,6 +37,9 @@ public class MenuManager : MonoBehaviour
     private InputActionReference openMenuClick;
 
     private bool menuOpen;
+
+    // Whether the menu is open now, for controls created later (GameUI's text box).
+    public static bool IsOpen { get; private set; }
 
     // Every button in the bottom strip; hidden (not deactivated) while the menu is closed.
     private CanvasGroup[] qaButtonGroups = new CanvasGroup[0];
@@ -60,7 +67,7 @@ public class MenuManager : MonoBehaviour
 
     private void Update()
     {
-        if (openMenuClick != null && openMenuClick.action.WasPressedThisFrame())
+        if (openMenuClick != null && openMenuClick.action.WasPressedThisFrame() && !GameUI.IsTyping)
             SetMenuOpen(!menuOpen);
     }
 
@@ -70,6 +77,7 @@ public class MenuManager : MonoBehaviour
             openMenuClick.action.Disable();
 
         PlayerController.InputLocked = false;
+        IsOpen = false;
     }
 
 
@@ -80,6 +88,11 @@ public class MenuManager : MonoBehaviour
     public void SetMenuOpen(bool open)
     {
         menuOpen = open;
+        IsOpen = open;
+        CollectQAButtonGroups();   // picks up controls added since (GameUI's text box)
+
+        // Closing drops the focus, so a text box does not keep the keys while hidden.
+        if (!open && EventSystem.current != null) EventSystem.current.SetSelectedGameObject(null);
 
         if (menuMain != null)
             menuMain.SetActive(open);
@@ -104,8 +117,8 @@ public class MenuManager : MonoBehaviour
         Cursor.visible = open;
     }
 
-    // Every button directly under PanelQA (Back, Next, AnsA-D) gets a CanvasGroup so it can be
-    // hidden while the menu is closed.
+    // Every control directly under PanelQA (Back, Next, AnsA-D, the text box) gets a CanvasGroup
+    // so it can be hidden while the menu is closed.
     private void CollectQAButtonGroups()
     {
         if (menuQA == null)
@@ -115,7 +128,7 @@ public class MenuManager : MonoBehaviour
 
         foreach (Transform child in menuQA.transform)
         {
-            if (child.GetComponent<Button>() == null)
+            if (child.GetComponent<Selectable>() == null)   // Button, TMP_InputField
                 continue;
 
             CanvasGroup group = child.GetComponent<CanvasGroup>();

@@ -61,6 +61,11 @@ public class GameplayStep
 [AttributeUsage(AttributeTargets.Field)]
 public class EditableTextAttribute : Attribute { }
 
+// On a PlayStep member: the step shows a text box in the QA panel in place of the answer buttons,
+// and Next unlocks once something has been typed. What was typed is logged (TrialLog.TextAnswer).
+[AttributeUsage(AttributeTargets.Field)]
+public class TextEntryAttribute : Attribute { }
+
 // On a string field holding a task manager's class name: the Inspector shows a dropdown of the
 // task managers that define Play steps.
 public class PlayStepProviderAttribute : PropertyAttribute { }
