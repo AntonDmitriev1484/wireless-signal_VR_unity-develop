@@ -3529,6 +3529,7 @@ Transform:
   - {fileID: 726034301}
   - {fileID: 950467216}
   - {fileID: 1954677106}
+  - {fileID: 1778486841}
   m_Father: {fileID: 0}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
 --- !u!114 &957729522
@@ -20621,6 +20622,81 @@ Transform:
   m_Children: []
   m_Father: {fileID: 1822848397}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!1 &1778486840
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 1778486841}
+  - component: {fileID: 1778486842}
+  m_Layer: 0
+  m_Name: cm_heatmap
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!4 &1778486841
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1778486840}
+  serializedVersion: 2
+  m_LocalRotation: {x: 0.055481162, y: -0.61124796, z: 0.030185748, w: 0.78891486}
+  m_LocalPosition: {x: 5.512, y: 2.344, z: -3.018}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 957729521}
+  m_LocalEulerAnglesHint: {x: 7.149, y: -75.61, z: -1.166}
+--- !u!114 &1778486842
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1778486840}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: f9dfa5b682dcd46bda6128250e975f58, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: 
+  Priority:
+    Enabled: 0
+    m_Value: 0
+  OutputChannel: 1
+  StandbyUpdate: 2
+  m_StreamingVersion: 20241001
+  m_LegacyPriority: 0
+  Target:
+    TrackingTarget: {fileID: 0}
+    LookAtTarget: {fileID: 0}
+    CustomLookAtTarget: 0
+  Lens:
+    FieldOfView: 60.000004
+    OrthographicSize: 5
+    NearClipPlane: 0.3
+    FarClipPlane: 1000
+    Dutch: 0
+    ModeOverride: 0
+    PhysicalProperties:
+      GateFit: 2
+      SensorSize: {x: 21.946, y: 16.002}
+      LensShift: {x: 0, y: 0}
+      FocusDistance: 10
+      Iso: 200
+      ShutterSpeed: 0.005
+      Aperture: 16
+      BladeCount: 5
+      Curvature: {x: 2, y: 11}
+      BarrelClipping: 0.25
+      Anamorphism: 0
+  BlendHint: 0
 --- !u!1 &1801725881
 GameObject:
   m_ObjectHideFlags: 0
@@ -22253,7 +22329,8 @@ MonoBehaviour:
       highlightRuntime: 
       order: 1
       behaviors: 04000000
-    - text: The signal interacts with the whole room. Not all of it travels to the TV.
+    - text: The signal interacts with the whole room. Not all of it travels to the
+        TV.
       viewpoint: {fileID: 1954677105}
       focus: {fileID: 0}
       transition:
@@ -22269,7 +22346,8 @@ MonoBehaviour:
       highlightRuntime: 
       order: 1
       behaviors: 04000000
-    - text: Press 'Paths' to highlight the signal that travels between the router and TV.
+    - text: Press 'Paths' to highlight the signal that travels between the router
+        and TV.
       viewpoint: {fileID: 1954677105}
       focus: {fileID: 0}
       transition:
@@ -22297,8 +22375,69 @@ MonoBehaviour:
         m_RotationOrder: 0
   - kind: 0
     play: FreeRoamTextEntry
-    text: Some paths that the signal takes are stronger than others. Find the path that's
-      the strongest, when you find it, describe this path in the text box below.
+    text: Some paths that the signal takes are stronger than others. Find the path
+      that's the strongest, when you find it, describe this path in the text box
+      below.
+    cutsceneSteps: []
+    onFinish: 0
+    finishTransition:
+      Style: 0
+      Time: 0
+      CustomCurve:
+        serializedVersion: 2
+        m_Curve: []
+        m_PreInfinity: 0
+        m_PostInfinity: 0
+        m_RotationOrder: 0
+  - kind: 1
+    play: FreeRoam
+    text: 
+    cutsceneSteps:
+    - text: The signal spreads through the entire building.
+      viewpoint: {fileID: 1778486842}
+      focus: {fileID: 0}
+      transition:
+        Style: 6
+        Time: 1
+        CustomCurve:
+          serializedVersion: 2
+          m_Curve: []
+          m_PreInfinity: 0
+          m_PostInfinity: 0
+          m_RotationOrder: 4
+      highlight: []
+      highlightRuntime: 
+      order: 1
+      behaviors: 04000000
+    - text: Press 'Map', then 'Play' to see how strong the signal is in any part of the building.
+      viewpoint: {fileID: 1778486842}
+      focus: {fileID: 0}
+      transition:
+        Style: 6
+        Time: 1
+        CustomCurve:
+          serializedVersion: 2
+          m_Curve: []
+          m_PreInfinity: 0
+          m_PostInfinity: 0
+          m_RotationOrder: 4
+      highlight: []
+      highlightRuntime: 
+      order: 1
+      behaviors: 02000000
+    onFinish: 0
+    finishTransition:
+      Style: 0
+      Time: 0
+      CustomCurve:
+        serializedVersion: 2
+        m_Curve: []
+        m_PreInfinity: 0
+        m_PostInfinity: 0
+        m_RotationOrder: 0
+  - kind: 0
+    play: FreeRoamTextEntry
+    text: Can you find a spot with weak signal strength? Describe this location in the text box, then press next.
     cutsceneSteps: []
     onFinish: 0
     finishTransition:
