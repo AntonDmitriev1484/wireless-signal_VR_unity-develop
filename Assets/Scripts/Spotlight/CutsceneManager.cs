@@ -43,7 +43,10 @@ using UnityEngine.Timeline;
 public enum CutsceneStepOrder { CameraThenHighlight, HighlightThenCamera, Together }
 
 // Objects that only exist at runtime, so cannot be dragged into a step.
-public enum CutsceneRuntimeTarget { Transmitter, Receiver }
+// Saved in the scene by number: add new members at the END.
+//   FullPathParticleN: the particle of demo_full's path N, assuming the demo's full paths are loaded
+//   (SetDemoPaths(full: true, ...)): an invisible ParticleFollower tracks it so the spotlight can.
+public enum CutsceneRuntimeTarget { Transmitter, Receiver, FullPathParticle85, FullPathParticle570 }
 
 [Serializable]
 public class CutsceneStep
@@ -198,7 +201,8 @@ public class CutsceneManager : MonoBehaviour
     //   focus set:                    a runtime camera at the viewpoint (or the previous view)
     //                                 aiming at the focus;
     //   viewpoint + highlight:        a runtime camera at the viewpoint aiming at the centre of
-    //                                 the highlighted objects;
+    //                                 the highlighted objects (moving ones, i.e. particles, left
+    //                                 out: with only those, the viewpoint keeps its rotation);
     //   viewpoint only:               the viewpoint itself, with its own rotation;
     //   nothing (or highlight only):  null, the view stays as it is.
     private CinemachineCamera ShotFor(CutsceneStep step, Transform previousView, List<GameObject> targets)
@@ -223,9 +227,13 @@ public class CutsceneManager : MonoBehaviour
         bool any = false;
         foreach (GameObject go in targets)
         {
+            if (go.TryGetComponent(out ParticleFollower _)) continue;   // moving: no fixed point to aim at
+
             Bounds b = ScreenProjection.TryGetWorldBounds(go, out Bounds wb) ? wb : new Bounds(go.transform.position, Vector3.zero);
             if (any) all.Encapsulate(b); else { all = b; any = true; }
         }
+
+        if (!any) return null;
 
         GameObject point = new GameObject("Highlight");
         point.transform.position = all.center;
@@ -368,10 +376,38 @@ public class CutsceneManager : MonoBehaviour
 
         foreach (CutsceneRuntimeTarget rt in step.highlightRuntime)
         {
-            GameObject go = rt == CutsceneRuntimeTarget.Transmitter ? main.TxMarker : main.RxMarker;
+            GameObject go = RuntimeTarget(rt, main);
             if (go != null && !targets.Contains(go)) targets.Add(go);
         }
         return targets;
+    }
+
+    private GameObject RuntimeTarget(CutsceneRuntimeTarget target, Main main)
+    {
+        switch (target)
+        {
+            case CutsceneRuntimeTarget.Transmitter: return main.TxMarker;
+            case CutsceneRuntimeTarget.Receiver: return main.RxMarker;
+            case CutsceneRuntimeTarget.FullPathParticle85: return ParticleTarget(85, main);
+            case CutsceneRuntimeTarget.FullPathParticle570: return ParticleTarget(570, main);
+            default: return null;
+        }
+    }
+
+    // One follower per particle per cutscene, destroyed with the cutscene's other runtime objects.
+    private readonly Dictionary<int, GameObject> particleTargets = new();
+
+    private GameObject ParticleTarget(int particleIndex, Main main)
+    {
+        if (particleTargets.TryGetValue(particleIndex, out GameObject existing) && existing != null) return existing;
+
+        if (!main.TryGetParticlePosition(particleIndex, out _))
+            Debug.LogWarning($"{name}: there is no particle {particleIndex} (are the demo's full paths loaded?).");
+
+        GameObject follower = ParticleFollower.Create(main, particleIndex).gameObject;
+        runtimeObjects.Add(follower);
+        particleTargets[particleIndex] = follower;
+        return follower;
     }
 
     private void SetShotCamera(CinemachineShot shot, CinemachineCamera vcam)
@@ -440,5 +476,6 @@ public class CutsceneManager : MonoBehaviour
         foreach (GameObject go in runtimeObjects)
             if (go != null) Destroy(go);
         runtimeObjects.Clear();
+        particleTargets.Clear();
     }
 }

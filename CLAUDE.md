@@ -30,7 +30,7 @@ Game (MonoBehaviour)                    gameplay: session state, manager chain, 
 └── CurrentTaskManager : ITaskManager   one active at a time; see TaskManagers/
       HighlightTestTaskManager -> Design_DemoTaskManager -> Design_MaterialTaskManager
         -> Design_CommunicationTaskManager -> Design_InterferenceTaskManager   (useDesignStudyManagers)
-      TutorialTaskManager                                   (useDesignStudyManagers off; replaces
+      TutorialTaskManager -> Lesson1TaskManager             (useDesignStudyManagers off; replaces
                                                             the old Demo -> Task1 -> Task2 lessons)
 
 Main (MonoBehaviour)                    rendering only: particles, message text, heatmap,
@@ -88,14 +88,17 @@ Assets/Scripts/
 3. Give it any data files in `Assets/Resources/` and load them through `game.Data`.
 4. Update `STUDY_FLOW.md`.
 
-### Mix gameplay and cutscenes (HighlightTestTaskManager, TutorialTaskManager)
+### Mix gameplay and cutscenes (HighlightTestTaskManager, TutorialTaskManager, Lesson1TaskManager)
 Both derive from `GameplayTaskManager<PlayStep>`, which runs the steps; a new manager of this kind
 declares `public enum PlayStep`, names its GameObject, and calls `LoadSteps` in its constructor.
-1. Add an empty GameObject named `HighlightTest_Gameplay` (or `Tutorial_Gameplay`) with a
+1. Add an empty GameObject named `HighlightTest_Gameplay` (or `Tutorial_Gameplay`, `Lesson1_Gameplay`) with a
    `PlayManager` on it or on a child, and set its Task Manager dropdown to match.
 2. In the PlayManager's Steps, choose Play (a step from the task manager's `PlayStep` enum) or
    Cutscene. A Cutscene step holds its own steps, with the same fields as a CutsceneManager: text,
-   viewpoint, focus, transition, highlight targets, order. Steps run in list order.
+   viewpoint, focus, transition, highlight targets, order. Steps run in list order. Highlight
+   Runtime adds objects that only exist at runtime: Transmitter, Receiver, and
+   FullPathParticle85/570 (that particle of demo_full, followed as it moves; the camera does not
+   aim at it). That enum is saved by number too: add new members at the end.
 3. Place viewpoints with GameObject > Cinemachine > Cinemachine Camera, and mark spots with
    `Assets/Objects/CameraCue.prefab`.
 4. A cutscene step's Behaviors list switches on TaskManagerBehaviors for that step (TaskManagerBehaviors.cs):

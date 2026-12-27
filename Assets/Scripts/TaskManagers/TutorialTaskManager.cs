@@ -97,6 +97,8 @@ public class TutorialTaskManager : GameplayTaskManager<TutorialTaskManager.PlayS
         PlayStepOf(PlayStep.TryPlay),
     };
 
+    // Only seen if the tutorial is the last manager: Lesson1TaskManager normally follows (and writes
+    // the trial log when it completes).
     protected override void ShowComplete()
     {
         ui.QuestionText.text = "Tutorial complete! Thank you.\n\nPlease wait for the researcher.";

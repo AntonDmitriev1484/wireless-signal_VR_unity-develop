@@ -1,0 +1,34 @@
+[
+	{
+		"task": "TutorialTaskManager",
+		"name": "FreeRoamTextEntry",
+		"set": 2,
+		"answer": "asdf",
+		"submitted": true,
+		"time": 1798390268.582
+	},
+	{
+		"task": "TutorialTaskManager",
+		"name": "FreeRoamTextEntry",
+		"set": 4,
+		"answer": "asdf",
+		"submitted": true,
+		"time": 1798390287.067
+	},
+	{
+		"task": "Lesson1TaskManager",
+		"name": "FreeRoamTextEntry",
+		"set": 0,
+		"answer": "asdfasdf",
+		"submitted": true,
+		"time": 1798390296.333
+	},
+	{
+		"task": "Lesson1TaskManager",
+		"name": "FreeRoamTextEntry",
+		"set": 0,
+		"answer": "asdfasdf",
+		"submitted": true,
+		"time": 1798390307.896
+	}
+]

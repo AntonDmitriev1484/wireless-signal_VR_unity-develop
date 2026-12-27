@@ -928,6 +928,21 @@ public class Main : MonoBehaviour
     // Rx_Number -> its marker, to address one receiver of a multi-receiver dataset.
     private readonly Dictionary<int, GameObject> rxMarkersByNum = new Dictionary<int, GameObject>();
 
+    // World position of particle `index`, an index into the loaded paths. With
+    // DataLoader.SetDemoPaths(full: true, ...) the demo's full paths come first, so index n is the
+    // particle of demo_full's path n. False if there is no such particle.
+    public bool TryGetParticlePosition(int index, out Vector3 position)
+    {
+        position = default;
+        if (particles == null || particleSystem1 == null || index < 0 || index >= particles.Length) return false;
+
+        Vector3 p = particles[index].position;
+        position = particleSystem1.main.simulationSpace == ParticleSystemSimulationSpace.World
+            ? p
+            : particleSystem1.transform.TransformPoint(p);
+        return true;
+    }
+
     public GameObject TxMarker => tx_obj;
     public GameObject RxMarker => rx_obj;
     public GameObject RxMarkerFor(int rxNum) => rxMarkersByNum.TryGetValue(rxNum, out GameObject go) ? go : null;

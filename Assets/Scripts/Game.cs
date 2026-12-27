@@ -14,7 +14,7 @@
  *        -> Design_CommunicationTaskManager
  *        -> Design_InterferenceTaskManager
  *    tutorial (useDesignStudyManagers off):
- *      TutorialTaskManager
+ *      TutorialTaskManager -> Lesson1TaskManager
  *
  *  The old lesson managers (DemoTaskManager, Task1Manager, Task2Manager) are kept in
  *  TaskManagers/ but no longer run.
@@ -239,7 +239,8 @@ public class Game : MonoBehaviour
             case Design_MaterialTaskManager _: return new Design_CommunicationTaskManager(this);
             case Design_CommunicationTaskManager _: return new Design_InterferenceTaskManager(this);
 
-            // TutorialTaskManager is the whole tutorial chain: it matches nothing and stays.
+            case TutorialTaskManager _: return new Lesson1TaskManager(this);
+            // Lesson1TaskManager is the last of the tutorial chain: it matches nothing and stays.
             default: return null;
         }
     }
