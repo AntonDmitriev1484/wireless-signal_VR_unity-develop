@@ -1,0 +1,3 @@
+Rx_Number,Interaction_Description,Total_Interactions_for_Path,RSS_dBm,Interaction_Coordinates,Path_Power_dBm,Path_Power_dBm_relative,RSS_dBm_path_arrival
+1,Tx-Rx,0,-43.6341,"-7.30900 0.90000 -2.93800, -4.00000 1.10000 -0.00000",26.0000 -33.3545,0.0000,-44.0349
+1,Tx-I-Rx,1,-43.6341,"-7.30900 0.90000 -2.93800, -5.38323 1.01640 7.49021, -4.00000 1.10000 -0.00000",26.0000 -53.7441 -58.4459,-25.0914,-43.6341

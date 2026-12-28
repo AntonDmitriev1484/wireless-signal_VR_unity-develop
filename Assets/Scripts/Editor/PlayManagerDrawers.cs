@@ -5,7 +5,7 @@
  *      this PlayManager - found from the GameObject's name (or a parent's) and the managers'
  *      GAMEPLAY_OBJECT constants;
  *    - each GameplayStep: a foldout titled with a summary ("Element 2: Play - FreeRoam"), then
- *      Play / Cutscene and either a dropdown of the task manager's Play steps (with the member's
+ *      Play / Cutscene, Data, and either a dropdown of the task manager's Play steps (with the member's
  *      [Tooltip] underneath) or the cutscene's own fields (steps, onFinish, finishTransition),
  *      drawn as on a CutsceneManager.
  *
@@ -163,6 +163,7 @@ public class GameplayStepDrawer : PropertyDrawer
         });
 
         foldout.Add(new PropertyField(kind));
+        foldout.Add(new PropertyField(property.FindPropertyRelative(nameof(GameplayStep.data))));
 
         // ---- Play
         VisualElement playGroup = new VisualElement();

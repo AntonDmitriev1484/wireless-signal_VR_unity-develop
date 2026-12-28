@@ -37,6 +37,9 @@ public class GameplayStep
 {
     public GameplayStepKind kind = GameplayStepKind.Play;
 
+    [Tooltip("Before this step starts, load Resources/<Data>_filtered, _full and _heatmap (e.g. \"materials\") as the demo data. The steps after it keep it until another step sets one. Empty = keep what the steps before loaded (the task manager's own data if none did).")]
+    public string data = "";
+
     [Tooltip("Play: one of the task manager's predefined Play steps.")]
     public string play = "";
 

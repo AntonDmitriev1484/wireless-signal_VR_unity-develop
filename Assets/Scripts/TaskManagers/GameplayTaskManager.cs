@@ -23,7 +23,15 @@
  *               of the PlayManager). One of its steps per Next; each cutscene step's behaviors
  *               (TaskManagerBehaviors.cs) are applied when it is shown. After its last step its
  *               outro plays (camera returns or stays, highlight fades) while the next step starts.
- *  Back steps back through both; Back into a cutscene resumes it on its last step.
+ *    Flow       a Play step the subclass gives an IPlayFlow (PlayFlowFor): a step with screens of
+ *               its own, e.g. a multiple-choice task (McqFlow). Next and Back go to the flow
+ *               first; the step ends when the flow says it is done, or when Back is pressed on
+ *               its first screen.
+ *  Data       a step's Data (a Resources prefix) is loaded as the demo data before it starts
+ *               (UseData), and kept by the steps after it. Back reloads what the step returned to
+ *               had. A flow step loads its own data; after it, the data is applied again.
+ *  Back steps back through all of them; Back into a cutscene resumes it on its last step, and
+ *  Back into a flow enters it at its end.
  */
 
 using System;
@@ -32,6 +40,25 @@ using System.Reflection;
 using TMPro;
 using UnityEngine;
 using UnityEngine.UI;
+
+// A Play step with screens of its own. The manager enters it when the step is shown and leaves it
+// when the step is left, in either direction.
+public interface IPlayFlow
+{
+    // atEnd: entered with Back from the step after it, so start on the last screen.
+    void Enter(bool atEnd);
+    // Next. True when the flow is done and the next step should start; false when it moved to
+    // another of its screens, or Next is not allowed yet.
+    bool Next();
+    // Back. True when it moved to an earlier screen; false on its first screen (the manager then
+    // steps back to the previous step).
+    bool Back();
+    // Draw the current screen (panel text, answer buttons, ...).
+    void Show();
+    void OnAnswerSelected(int answerIdx);
+    // Undo what it set up (spawned objects, datasets, buttons).
+    void Exit();
+}
 
 public abstract class GameplayTaskManager<TPlay> : ITaskManager where TPlay : struct, Enum
 {
@@ -48,6 +75,8 @@ public abstract class GameplayTaskManager<TPlay> : ITaskManager where TPlay : st
         public TPlay play;
         public string text;                // Play: the Text set in the PlayManager, or null
         public CutsceneManager cutscene;   // null for a Play step
+        public IPlayFlow flow;             // a Play step with screens of its own (PlayFlowFor), or null
+        public string data;                // Resources prefix to load before the step, or null
         public bool IsCutscene => cutscene != null;
     }
 
@@ -82,6 +111,14 @@ public abstract class GameplayTaskManager<TPlay> : ITaskManager where TPlay : st
     // text: the step's Text from the PlayManager, or null when none was given.
     protected virtual void ShowPlay(TPlay play, string text) => ui.QuestionText.text = text ?? "";
 
+    // A Play step with screens of its own (e.g. a multiple-choice task), or null. Called once per
+    // loaded step, so two steps of the same PlayStep get separate flows. text: as for ShowPlay.
+    protected virtual IPlayFlow PlayFlowFor(TPlay play, string text) => null;
+
+    // Load a step's data: Resources/<prefix>_filtered/_full/_heatmap as the demo set; null puts back
+    // the manager's own data (the Inspector's demo files).
+    protected virtual void UseData(string prefix) => game.Data.UseDemoFileSet(prefix);
+
     // The steps to run when the scene has no PlayManager (or none of its steps is playable).
     protected virtual List<Step> FallbackSteps() => new();
 
@@ -96,6 +133,12 @@ public abstract class GameplayTaskManager<TPlay> : ITaskManager where TPlay : st
     private int index;                    // current gameplay step
     private int sub;                      // current step within a cutscene step
     private CutsceneManager playing;      // the cutscene begun and not yet finished
+    private IPlayFlow entered;            // the flow entered and not yet left
+    private bool enterAtEnd;              // the next flow entered starts on its last screen (Back)
+
+    // The data prefix last loaded by UseData ("" = the manager's own); null = unknown (a flow
+    // loaded its own), so the next step applies its data again.
+    private string appliedData = "";
 
     // The answer chosen for each question step (button index). Kept across Back/Next so a
     // revisited question shows its answer.
@@ -143,6 +186,11 @@ public abstract class GameplayTaskManager<TPlay> : ITaskManager where TPlay : st
             step.cutscene.Finish();   // its outro plays on while the next step starts
             playing = null;
         }
+        else if (step.flow != null)
+        {
+            if (!step.flow.Next()) return;
+            LeaveFlow();
+        }
         else if (Questions.ContainsKey(step.play))
         {
             if (!answers.TryGetValue(step.play, out int chosen)) return;   // Next waits for an answer
@@ -168,6 +216,7 @@ public abstract class GameplayTaskManager<TPlay> : ITaskManager where TPlay : st
         if (IsComplete) return;
         Step step = steps[index];
 
+        if (step.flow != null && step.flow.Back()) return;
         if (step.IsCutscene && sub > 0) { sub--; return; }
         if (index == 0) return;
 
@@ -176,12 +225,41 @@ public abstract class GameplayTaskManager<TPlay> : ITaskManager where TPlay : st
             step.cutscene.Abort();
             playing = null;
         }
+        LeaveFlow();
         index--;
         sub = LastSub(steps[index]);
+        enterAtEnd = true;
+    }
+
+    private void LeaveFlow()
+    {
+        if (entered == null) return;
+        entered.Exit();
+        entered = null;
+        appliedData = null;
+    }
+
+    // The data in force at step i: the latest Data set at or before it ("" = none).
+    private string DataFor(int i)
+    {
+        for (; i >= 0; i--)
+            if (!string.IsNullOrEmpty(steps[i].data)) return steps[i].data;
+        return "";
+    }
+
+    private void ApplyData()
+    {
+        string want = DataFor(index);
+        if (want == appliedData) return;
+        UseData(want == "" ? null : want);
+        appliedData = want;
     }
 
     public void DoState()
     {
+        bool atEnd = enterAtEnd;
+        enterAtEnd = false;
+
         if (IsComplete)
         {
             ResetButtons();
@@ -193,6 +271,20 @@ public abstract class GameplayTaskManager<TPlay> : ITaskManager where TPlay : st
 
         bool textEntry = !step.IsCutscene && TEXT_ENTRY_STEPS.Contains(step.play);
         if (!textEntry) ui.HideTextEntry();
+
+        if (step.flow == null) ApplyData();   // a flow loads its own
+
+        if (step.flow != null)
+        {
+            if (entered != step.flow)
+            {
+                LeaveFlow();
+                step.flow.Enter(atEnd);
+                entered = step.flow;
+            }
+            step.flow.Show();
+            return;
+        }
 
         if (step.IsCutscene)
         {
@@ -230,6 +322,7 @@ public abstract class GameplayTaskManager<TPlay> : ITaskManager where TPlay : st
     public void OnAnswerSelected(int answerIdx)
     {
         if (IsComplete || steps[index].IsCutscene) return;
+        if (steps[index].flow != null) { steps[index].flow.OnAnswerSelected(answerIdx); return; }
 
         TPlay play = steps[index].play;
         if (!Questions.TryGetValue(play, out Question q) || answerIdx < 0 || answerIdx >= q.options.Length) return;
@@ -261,6 +354,7 @@ public abstract class GameplayTaskManager<TPlay> : ITaskManager where TPlay : st
             for (int i = 0; i < manager.steps.Count; i++)
             {
                 Step step = Load(manager.steps[i], i, holder);
+                if (step != null && !step.IsCutscene) step.flow = PlayFlowFor(step.play, step.text);
                 if (step != null) steps.Add(step);
                 else Debug.LogWarning($"{GameplayObject}: skipping step {i} '{manager.steps[i]}' (nothing to play).");
             }
@@ -276,6 +370,7 @@ public abstract class GameplayTaskManager<TPlay> : ITaskManager where TPlay : st
         {
             index = steps.Count - 1;
             sub = LastSub(steps[index]);
+            enterAtEnd = true;
         }
     }
 
@@ -289,6 +384,7 @@ public abstract class GameplayTaskManager<TPlay> : ITaskManager where TPlay : st
             if (!Enum.TryParse(authored.play, out TPlay play)) return null;
             Step step = PlayStepOf(play);
             step.text = string.IsNullOrWhiteSpace(authored.text) ? null : authored.text;
+            step.data = DataOf(authored);
             return step;
         }
 
@@ -299,8 +395,13 @@ public abstract class GameplayTaskManager<TPlay> : ITaskManager where TPlay : st
         cutscene.steps = authored.cutsceneSteps;   // shared, not copied
         cutscene.onFinish = authored.onFinish;
         cutscene.finishTransition = authored.finishTransition;
-        return CutsceneStepOf(cutscene);
+        Step cut = CutsceneStepOf(cutscene);
+        cut.data = DataOf(authored);
+        return cut;
     }
+
+    private static string DataOf(GameplayStep authored) =>
+        string.IsNullOrWhiteSpace(authored.data) ? null : authored.data.Trim();
 
     // A fresh parent for this manager's runtime cutscenes. One left by an earlier visit (Back from
     // the next manager builds a new manager) is destroyed, which also stops a cutscene of it still

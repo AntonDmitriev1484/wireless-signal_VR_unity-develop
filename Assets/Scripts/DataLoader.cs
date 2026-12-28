@@ -6,6 +6,7 @@
  *    - SetCurrentDataSet(file[, heatmap])  one path file and its heatmap (lessons);
  *    - SetDemoPaths(full, filtered)        the demo's full and/or filtered sets, merged;
  *    - UseDemoFileSet(prefix)              point the demo sets at <prefix>_filtered/_full/_heatmap;
+ *    - UseDemoFiles(filtered, full, heatmap) the same with any three files (Lesson 1's MCQ options);
  *    - UseTransmitterSources(sources)      several transmitters at once, each with its own paths,
  *                                          heatmap and message (Design_InterferenceTaskManager).
  *
@@ -151,6 +152,15 @@ public class DataLoader : MonoBehaviour
     private string inspectorDemo, inspectorDemoFull, inspectorDemoHeatmap;
     public void UseDemoFileSet(string prefix)
     {
+        if (string.IsNullOrEmpty(prefix)) UseDemoFiles(null, null, null);
+        else UseDemoFiles(prefix + "_filtered", prefix + "_full", prefix + "_heatmap");
+    }
+
+    // Point the demo's sets at these files (Resources paths, e.g. "phone_optimization_data/
+    // Router_downlink_filtered_case_A") and reload with the current toggles. A null filtered file
+    // restores the Inspector's demo files.
+    public void UseDemoFiles(string filtered, string full, string heatmap)
+    {
         if (inspectorDemo == null)
         {
             inspectorDemo = csvFile_Demo;
@@ -158,10 +168,12 @@ public class DataLoader : MonoBehaviour
             inspectorDemoHeatmap = csvFile_Demo_heatmap;
         }
 
-        bool restore = string.IsNullOrEmpty(prefix);
-        string filtered = restore ? inspectorDemo : prefix + "_filtered";
-        string full = restore ? inspectorDemoFull : prefix + "_full";
-        string heatmap = restore ? inspectorDemoHeatmap : prefix + "_heatmap";
+        if (string.IsNullOrEmpty(filtered))
+        {
+            filtered = inspectorDemo;
+            full = inspectorDemoFull;
+            heatmap = inspectorDemoHeatmap;
+        }
 
         // Already showing this set: no reload.
         if (filtered == csvFile_Demo && full == csvFile_Demo_full && heatmap == csvFile_Demo_heatmap &&

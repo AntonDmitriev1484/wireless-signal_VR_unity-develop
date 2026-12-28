@@ -1,0 +1,165 @@
+{
+ "name": "Router_downlink_case_C",
+ "xml": "/home/anton/WiViz/v2.5_design_study/lesson1_v3/phone_optimization_data/scene/case_C/home_office_doorways.xml",
+ "tx": [
+  7.309,
+  2.938,
+  0.9
+ ],
+ "rx": [
+  -5.0,
+  -4.5,
+  1.1
+ ],
+ "rss_point": [
+  -5.0,
+  -4.5
+ ],
+ "rss_mode": "floor",
+ "rss_rx_dbm": -53.00774719430031,
+ "floor_point": null,
+ "rss_floor_dbm": null,
+ "raw": {
+  "n_paths": 64,
+  "has_los": false,
+  "hist": {
+   "4": 56,
+   "3": 6,
+   "2": 2
+  },
+  "box_bounce_paths": 0,
+  "box_bounce_best_rel_db": null,
+  "strongest_type": "2-bounce",
+  "n_through_wall": 62
+ },
+ "final": {
+  "n_paths": 3,
+  "has_los": false,
+  "hist": {
+   "2": 2,
+   "3": 1
+  },
+  "box_bounce_paths": 0,
+  "box_bounce_best_rel_db": null,
+  "strongest_type": "2-bounce",
+  "n_through_wall": 1
+ },
+ "heatmap": {
+  "cells": 3000,
+  "max_dbm": -20.244486615270105,
+  "p50_dbm": -44.899582195899754,
+  "clamped_cells": 6
+ },
+ "v25": {
+  "materials": [
+   [
+    "itu_ceiling_board",
+    "1.48-0.02j",
+    0.2,
+    0.0
+   ],
+   [
+    "itu_chipboard",
+    "2.58-0.27j",
+    0.1,
+    0.0
+   ],
+   [
+    "itu_concrete",
+    "5.24-0.58j",
+    0.2,
+    0.0
+   ],
+   [
+    "itu_glass",
+    "6.31-0.11j",
+    0.1,
+    0.0
+   ],
+   [
+    "itu_marble",
+    "7.07-0.09j",
+    0.1,
+    0.0
+   ],
+   [
+    "itu_metal",
+    "1.00-35950207.17j",
+    0.1,
+    0.0
+   ],
+   [
+    "itu_wood",
+    "1.99-0.09j",
+    0.1,
+    0.0
+   ]
+  ],
+  "filtered": {
+   "rows": 3,
+   "reconstruction": {
+    "checked_paths": 3,
+    "median_db": 0.00021783523095374538,
+    "p99_db": 0.0002316660292674699,
+    "max_db": 0.00023194829045754592,
+    "paths_with_diffraction_or_diffuse": 0
+   },
+   "arrival_order": "path length"
+  },
+  "full": {
+   "rows": 1313,
+   "receivers": 1315,
+   "input_receivers": 1,
+   "surface_receivers": 1314,
+   "receivers_without_paths": 2,
+   "max_paths_per_receiver": 1,
+   "rx_batch": 10,
+   "max_num_paths_per_src": 100000000,
+   "reconstruction": {
+    "checked_paths": 1313,
+    "median_db": 4.5473636244906014e-05,
+    "p99_db": 0.0005798434363366027,
+    "max_db": 0.00301077820940762,
+    "paths_with_diffraction_or_diffuse": 0
+   },
+   "seconds": 149.4
+  },
+  "heatmap": {
+   "cells": 3000,
+   "rows": 14607,
+   "path_rows": 14570,
+   "cells_without_paths": 37,
+   "top_n": 5,
+   "order": "arrival (path length)",
+   "max_sum_error_db": 1.4464911998299308e-15,
+   "seconds": 24.9
+  }
+ },
+ "task": "phone_optimization",
+ "case": "C",
+ "source_condition": "phone_optimization_1_C",
+ "correct": false,
+ "note": "office, south of the conference table, behind the dividing wall",
+ "rx_label": "phone",
+ "boxes": [],
+ "moved_from_lesson": false,
+ "link": "downlink",
+ "tx_node": "Router",
+ "rx_nodes": [
+  "phone"
+ ],
+ "settings": "S5_tx26",
+ "wall_material": "itu_ceiling_board",
+ "wall_thickness_m": 0.2,
+ "tx_power_dbm": 26.0,
+ "scene_xml": "scene/case_C/home_office_doorways.xml",
+ "files": {
+  "heatmap": "Router_downlink_heatmap_case_C.csv",
+  "filtered": "Router_downlink_filtered_case_C.csv",
+  "full": "Router_downlink_full_case_C.csv"
+ },
+ "final_sionna_csv": "intermediate/case_C/Router_downlink_case_C_paths_final_sionna.csv",
+ "heatmap_sionna_csv": "intermediate/case_C/Router_downlink_case_C_heatmap_clamped_sionna.csv",
+ "data_source": "simulated (v2.5 lesson-1 cases, demo settings S5_tx26)",
+ "seconds": 174.9
+}

@@ -460,6 +460,81 @@ RectTransform:
   m_AnchoredPosition: {x: 0, y: 0}
   m_SizeDelta: {x: 0, y: 0}
   m_Pivot: {x: 0, y: 0}
+--- !u!1 &30338908
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 30338909}
+  - component: {fileID: 30338910}
+  m_Layer: 0
+  m_Name: cm_materials
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!4 &30338909
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 30338908}
+  serializedVersion: 2
+  m_LocalRotation: {x: -0, y: 0.86346847, z: -0, w: -0.5044029}
+  m_LocalPosition: {x: -2.845, y: 1.4427004, z: 1.117}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 230276666}
+  m_LocalEulerAnglesHint: {x: 0, y: 240.58301, z: 0}
+--- !u!114 &30338910
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 30338908}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: f9dfa5b682dcd46bda6128250e975f58, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: 
+  Priority:
+    Enabled: 0
+    m_Value: 0
+  OutputChannel: 1
+  StandbyUpdate: 2
+  m_StreamingVersion: 20241001
+  m_LegacyPriority: 0
+  Target:
+    TrackingTarget: {fileID: 0}
+    LookAtTarget: {fileID: 0}
+    CustomLookAtTarget: 0
+  Lens:
+    FieldOfView: 60.000004
+    OrthographicSize: 5
+    NearClipPlane: 0.3
+    FarClipPlane: 1000
+    Dutch: 0
+    ModeOverride: 0
+    PhysicalProperties:
+      GateFit: 2
+      SensorSize: {x: 21.946, y: 16.002}
+      LensShift: {x: 0, y: 0}
+      FocusDistance: 10
+      Iso: 200
+      ShutterSpeed: 0.005
+      Aperture: 16
+      BladeCount: 5
+      Curvature: {x: 2, y: 11}
+      BarrelClipping: 0.25
+      Anamorphism: 0
+  BlendHint: 0
 --- !u!1 &43488973
 GameObject:
   m_ObjectHideFlags: 0
@@ -1049,7 +1124,10 @@ Transform:
   m_ConstrainProportionsScale: 0
   m_Children:
   - {fileID: 1721598423}
+  - {fileID: 1598138005}
+  - {fileID: 1759585724}
   - {fileID: 1046448325}
+  - {fileID: 30338909}
   - {fileID: 752996276}
   m_Father: {fileID: 0}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
@@ -4248,6 +4326,247 @@ MonoBehaviour:
       BarrelClipping: 0.25
       Anamorphism: 0
   BlendHint: 0
+--- !u!1 &1100000001
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 1100000002}
+  - component: {fileID: 1100000003}
+  m_Layer: 0
+  m_Name: Lesson1_Gameplay
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!4 &1100000002
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1100000001}
+  serializedVersion: 2
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalPosition: {x: 0, y: 0, z: 0}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 0}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!114 &1100000003
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1100000001}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 7974894d6b1ac04beb14fd1757199037, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: 
+  taskManager: Lesson1TaskManager
+  steps:
+  - kind: 0
+    data: 
+    play: FreeRoamTextEntry
+    text: "Select \u201CFull\u201D, take a look at how the signal power changes.
+      Write down 2 ways that signal power changes."
+    cutsceneSteps: []
+    onFinish: 0
+    finishTransition:
+      Style: 0
+      Time: 0
+      CustomCurve:
+        serializedVersion: 2
+        m_Curve: []
+        m_PreInfinity: 0
+        m_PostInfinity: 0
+        m_RotationOrder: 0
+  - kind: 1
+    data: 
+    play: FreeRoam
+    text: 
+    cutsceneSteps:
+    - text: The signal loses power the further it travels.
+      viewpoint: {fileID: 1721598424}
+      focus: {fileID: 0}
+      transition:
+        Style: 6
+        Time: 1
+        CustomCurve:
+          serializedVersion: 2
+          m_Curve: []
+          m_PreInfinity: 0
+          m_PostInfinity: 0
+          m_RotationOrder: 4
+      highlight: []
+      highlightRuntime: 03000000
+      order: 1
+      behaviors: 0400000006000000
+    - text: The signal also loses power when it interacts with objects
+      viewpoint: {fileID: 1046448326}
+      focus: {fileID: 0}
+      transition:
+        Style: 6
+        Time: 1
+        CustomCurve:
+          serializedVersion: 2
+          m_Curve: []
+          m_PreInfinity: 0
+          m_PostInfinity: 0
+          m_RotationOrder: 4
+      highlight:
+      - {fileID: 1100000004}
+      highlightRuntime: 
+      order: 1
+      behaviors: 0400000006000000
+    onFinish: 0
+    finishTransition:
+      Style: 0
+      Time: 0
+      CustomCurve:
+        serializedVersion: 2
+        m_Curve: []
+        m_PreInfinity: 0
+        m_PostInfinity: 0
+        m_RotationOrder: 0
+  - kind: 0
+    data: 
+    play: PhoneOptimization
+    text: 
+    cutsceneSteps: []
+    onFinish: 0
+    finishTransition:
+      Style: 0
+      Time: 0
+      CustomCurve:
+        serializedVersion: 2
+        m_Curve: []
+        m_PreInfinity: 0
+        m_PostInfinity: 0
+        m_RotationOrder: 0
+  - kind: 1
+    data: materials
+    play: FreeRoam
+    text: 
+    cutsceneSteps:
+    - text: You recently added a shelf and a metal cabinet, this is going to impact
+        the signal everywhere.
+      viewpoint: {fileID: 30338910}
+      focus: {fileID: 0}
+      transition:
+        Style: 6
+        Time: 1
+        CustomCurve:
+          serializedVersion: 2
+          m_Curve: []
+          m_PreInfinity: 0
+          m_PostInfinity: 0
+          m_RotationOrder: 4
+      highlight: []
+      highlightRuntime: 
+      order: 1
+      behaviors: 00000000
+    onFinish: 1
+    finishTransition:
+      Style: 0
+      Time: 0
+      CustomCurve:
+        serializedVersion: 2
+        m_Curve: []
+        m_PreInfinity: 0
+        m_PostInfinity: 0
+        m_RotationOrder: 0
+  - kind: 0
+    data: 
+    play: FreeRoamTextEntry
+    text: What is the difference in how the signal interacts with the metal cabinet
+      and wooden shelf?
+    cutsceneSteps: []
+    onFinish: 0
+    finishTransition:
+      Style: 0
+      Time: 0
+      CustomCurve:
+        serializedVersion: 2
+        m_Curve: []
+        m_PreInfinity: 0
+        m_PostInfinity: 0
+        m_RotationOrder: 0
+  - kind: 1
+    data: 
+    play: FreeRoam
+    text: 
+    cutsceneSteps:
+    - text: The signal can travel through objects, like wood.
+      viewpoint: {fileID: 30338910}
+      focus: {fileID: 0}
+      transition:
+        Style: 6
+        Time: 1
+        CustomCurve:
+          serializedVersion: 2
+          m_Curve: []
+          m_PreInfinity: 0
+          m_PostInfinity: 0
+          m_RotationOrder: 4
+      highlight: []
+      highlightRuntime: 
+      order: 1
+      behaviors: 04000000
+    - text: The signal also reflects off of objects, like metal.
+      viewpoint: {fileID: 1598138006}
+      focus: {fileID: 0}
+      transition:
+        Style: 6
+        Time: 1
+        CustomCurve:
+          serializedVersion: 2
+          m_Curve: []
+          m_PreInfinity: 0
+          m_PostInfinity: 0
+          m_RotationOrder: 4
+      highlight: []
+      highlightRuntime: 
+      order: 1
+      behaviors: 04000000
+    - text: Sometimes it does both!
+      viewpoint: {fileID: 1759585725}
+      focus: {fileID: 0}
+      transition:
+        Style: 6
+        Time: 1
+        CustomCurve:
+          serializedVersion: 2
+          m_Curve: []
+          m_PreInfinity: 0
+          m_PostInfinity: 0
+          m_RotationOrder: 4
+      highlight: []
+      highlightRuntime: 
+      order: 1
+      behaviors: 04000000
+    onFinish: 0
+    finishTransition:
+      Style: 0
+      Time: 0
+      CustomCurve:
+        serializedVersion: 2
+        m_Curve: []
+        m_PreInfinity: 0
+        m_PostInfinity: 0
+        m_RotationOrder: 0
+--- !u!1 &1100000004 stripped
+GameObject:
+  m_CorrespondingSourceObject: {fileID: 4718000000000000001, guid: a39bbc0c5baa4279b5b9054643e161c6, type: 3}
+  m_PrefabInstance: {fileID: 752996275}
+  m_PrefabAsset: {fileID: 0}
 --- !u!1 &1170574762
 GameObject:
   m_ObjectHideFlags: 0
@@ -20116,6 +20435,81 @@ CanvasRenderer:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 1594133806}
   m_CullTransparentMesh: 1
+--- !u!1 &1598138004
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 1598138005}
+  - component: {fileID: 1598138006}
+  m_Layer: 0
+  m_Name: cm_metal
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!4 &1598138005
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1598138004}
+  serializedVersion: 2
+  m_LocalRotation: {x: -0, y: 0.27850977, z: -0, w: 0.96043336}
+  m_LocalPosition: {x: -5.544, y: 1.4427004, z: -3.792}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 230276666}
+  m_LocalEulerAnglesHint: {x: 0, y: 32.343, z: 0}
+--- !u!114 &1598138006
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1598138004}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: f9dfa5b682dcd46bda6128250e975f58, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: 
+  Priority:
+    Enabled: 0
+    m_Value: 0
+  OutputChannel: 1
+  StandbyUpdate: 2
+  m_StreamingVersion: 20241001
+  m_LegacyPriority: 0
+  Target:
+    TrackingTarget: {fileID: 0}
+    LookAtTarget: {fileID: 0}
+    CustomLookAtTarget: 0
+  Lens:
+    FieldOfView: 60.000004
+    OrthographicSize: 5
+    NearClipPlane: 0.3
+    FarClipPlane: 1000
+    Dutch: 0
+    ModeOverride: 0
+    PhysicalProperties:
+      GateFit: 2
+      SensorSize: {x: 21.946, y: 16.002}
+      LensShift: {x: 0, y: 0}
+      FocusDistance: 10
+      Iso: 200
+      ShutterSpeed: 0.005
+      Aperture: 16
+      BladeCount: 5
+      Curvature: {x: 2, y: 11}
+      BarrelClipping: 0.25
+      Anamorphism: 0
+  BlendHint: 0
 --- !u!1 &1608611740
 GameObject:
   m_ObjectHideFlags: 0
@@ -20916,6 +21310,81 @@ Transform:
   m_Children: []
   m_Father: {fileID: 1822848397}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!1 &1759585723
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 1759585724}
+  - component: {fileID: 1759585725}
+  m_Layer: 0
+  m_Name: cm_drywall
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!4 &1759585724
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1759585723}
+  serializedVersion: 2
+  m_LocalRotation: {x: -0, y: -0.7045731, z: -0, w: 0.7096315}
+  m_LocalPosition: {x: -2.152, y: 1.4427004, z: -3.995}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 230276666}
+  m_LocalEulerAnglesHint: {x: 0, y: -89.59, z: 0}
+--- !u!114 &1759585725
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1759585723}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: f9dfa5b682dcd46bda6128250e975f58, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: 
+  Priority:
+    Enabled: 0
+    m_Value: 0
+  OutputChannel: 1
+  StandbyUpdate: 2
+  m_StreamingVersion: 20241001
+  m_LegacyPriority: 0
+  Target:
+    TrackingTarget: {fileID: 0}
+    LookAtTarget: {fileID: 0}
+    CustomLookAtTarget: 0
+  Lens:
+    FieldOfView: 60.000004
+    OrthographicSize: 5
+    NearClipPlane: 0.3
+    FarClipPlane: 1000
+    Dutch: 0
+    ModeOverride: 0
+    PhysicalProperties:
+      GateFit: 2
+      SensorSize: {x: 21.946, y: 16.002}
+      LensShift: {x: 0, y: 0}
+      FocusDistance: 10
+      Iso: 200
+      ShutterSpeed: 0.005
+      Aperture: 16
+      BladeCount: 5
+      Curvature: {x: 2, y: 11}
+      BarrelClipping: 0.25
+      Anamorphism: 0
+  BlendHint: 0
 --- !u!1 &1778486840
 GameObject:
   m_ObjectHideFlags: 0
@@ -21098,6 +21567,7 @@ MonoBehaviour:
   taskManager: HighlightTestTaskManager
   steps:
   - kind: 0
+    data: 
     play: FreeRoam
     text: 
     cutsceneSteps: []
@@ -21112,6 +21582,7 @@ MonoBehaviour:
         m_PostInfinity: 2
         m_RotationOrder: 4
   - kind: 1
+    data: 
     play: FreeRoam
     text: 
     cutsceneSteps:
@@ -22541,6 +23012,7 @@ MonoBehaviour:
   taskManager: TutorialTaskManager
   steps:
   - kind: 0
+    data: 
     play: FreeRoam
     text: Welcome to WiViz. Use W, A, S, D to move, and your mouse to look around.\nWhen
       you're ready, press 'E' to open the menu, and then press 'Next'.
@@ -22556,6 +23028,7 @@ MonoBehaviour:
         m_PostInfinity: 0
         m_RotationOrder: 0
   - kind: 1
+    data: 
     play: FreeRoam
     text: 
     cutsceneSteps:
@@ -22668,6 +23141,7 @@ MonoBehaviour:
         m_PostInfinity: 0
         m_RotationOrder: 0
   - kind: 0
+    data: 
     play: FreeRoamTextEntry
     text: Some paths that the signal takes are stronger than others. Find the path
       that's the strongest, when you find it, describe this path in the text box
@@ -22684,6 +23158,7 @@ MonoBehaviour:
         m_PostInfinity: 0
         m_RotationOrder: 0
   - kind: 1
+    data: 
     play: FreeRoam
     text: 
     cutsceneSteps:
@@ -22731,6 +23206,7 @@ MonoBehaviour:
         m_PostInfinity: 0
         m_RotationOrder: 0
   - kind: 0
+    data: 
     play: FreeRoamTextEntry
     text: Can you find a spot with weak signal strength? Describe this location in
       the text box, then press next.
@@ -22760,118 +23236,6 @@ Transform:
   m_Children: []
   m_Father: {fileID: 0}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
---- !u!1 &1100000001
-GameObject:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  serializedVersion: 6
-  m_Component:
-  - component: {fileID: 1100000002}
-  - component: {fileID: 1100000003}
-  m_Layer: 0
-  m_Name: Lesson1_Gameplay
-  m_TagString: Untagged
-  m_Icon: {fileID: 0}
-  m_NavMeshLayer: 0
-  m_StaticEditorFlags: 0
-  m_IsActive: 1
---- !u!114 &1100000003
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 1100000001}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: 7974894d6b1ac04beb14fd1757199037, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: 
-  taskManager: Lesson1TaskManager
-  steps:
-  - kind: 0
-    play: FreeRoamTextEntry
-    text: "Select \u201CFull\u201D, take a look at how the signal power changes. Write down 2 ways that signal power changes."
-    cutsceneSteps: []
-    onFinish: 0
-    finishTransition:
-      Style: 0
-      Time: 0
-      CustomCurve:
-        serializedVersion: 2
-        m_Curve: []
-        m_PreInfinity: 0
-        m_PostInfinity: 0
-        m_RotationOrder: 0
-  - kind: 1
-    play: FreeRoam
-    text: 
-    cutsceneSteps:
-    - text: The signal loses power the further it travels.
-      viewpoint: {fileID: 1721598424}
-      focus: {fileID: 0}
-      transition:
-        Style: 6
-        Time: 1
-        CustomCurve:
-          serializedVersion: 2
-          m_Curve: []
-          m_PreInfinity: 0
-          m_PostInfinity: 0
-          m_RotationOrder: 4
-      highlight: []
-      highlightRuntime: 03000000
-      order: 1
-      behaviors: 0400000006000000
-    - text: The signal also loses power when it interacts with objects
-      viewpoint: {fileID: 1046448326}
-      focus: {fileID: 0}
-      transition:
-        Style: 6
-        Time: 1
-        CustomCurve:
-          serializedVersion: 2
-          m_Curve: []
-          m_PreInfinity: 0
-          m_PostInfinity: 0
-          m_RotationOrder: 4
-      highlight: 
-      - {fileID: 1100000004}
-      highlightRuntime: 
-      order: 1
-      behaviors: 0400000006000000
-    onFinish: 0
-    finishTransition:
-      Style: 0
-      Time: 0
-      CustomCurve:
-        serializedVersion: 2
-        m_Curve: []
-        m_PreInfinity: 0
-        m_PostInfinity: 0
-        m_RotationOrder: 0
---- !u!4 &1100000002
-Transform:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 1100000001}
-  serializedVersion: 2
-  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
-  m_LocalPosition: {x: 0, y: 0, z: 0}
-  m_LocalScale: {x: 1, y: 1, z: 1}
-  m_ConstrainProportionsScale: 0
-  m_Children: []
-  m_Father: {fileID: 0}
-  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
---- !u!1 &1100000004 stripped
-GameObject:
-  m_CorrespondingSourceObject: {fileID: 4718000000000000001, guid: a39bbc0c5baa4279b5b9054643e161c6, type: 3}
-  m_PrefabInstance: {fileID: 752996275}
-  m_PrefabAsset: {fileID: 0}
 --- !u!1660057539 &9223372036854775807
 SceneRoots:
   m_ObjectHideFlags: 0

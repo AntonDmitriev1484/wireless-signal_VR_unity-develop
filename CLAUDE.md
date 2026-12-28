@@ -110,6 +110,14 @@ declares `public enum PlayStep`, names its GameObject, and calls `LoadSteps` in 
    `[TextEntry]` to show a text box instead of the answer buttons (Next waits for text; the text
    is logged with `TrialLog.TextAnswer`).
    Any task manager with a nested `enum PlayStep` shows up in the PlayManager's dropdown.
+6. A step's Data field (a Resources prefix, e.g. `materials`) loads `<prefix>_filtered/_full/_heatmap`
+   as the demo data before the step starts; later steps keep it until another sets one, and Back
+   reloads what the earlier step had. Empty everywhere = the manager's own data.
+7. A Play step with screens of its own: return an `IPlayFlow` for it from `PlayFlowFor`
+   (GameplayTaskManager.cs); Next/Back/answers go to the flow first. Multiple-choice tasks use
+   `McqFlow` with an `McqTask` (TaskManagers/McqFlow.cs): text, answer key, and the data folder
+   whose `<prefix>_{filtered,full,heatmap}_case_<A-D>.csv` are the options, e.g. Lesson1's
+   PhoneOptimization (`phone_optimization_data/`).
 
 ### Add a dataset
 [TODO: CSV naming (`<name>`, `<name>_heatmap`, `_filtered` / `_full`), where the files come from]

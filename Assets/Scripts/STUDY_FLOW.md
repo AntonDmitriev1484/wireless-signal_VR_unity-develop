@@ -13,9 +13,11 @@ and file paths are given for every screen).
 |---|---|
 | Manager chain, Next / Back | [Game.cs](Game.cs) |
 | Tutorial | [TaskManagers/TutorialTaskManager.cs](TaskManagers/TutorialTaskManager.cs), steps from the `Tutorial_Gameplay` PlayManager in the scene |
+| Lesson 1 (current) | [TaskManagers/Lesson1TaskManager.cs](TaskManagers/Lesson1TaskManager.cs), steps from the `Lesson1_Gameplay` PlayManager in the scene |
 | Play / cutscene step runner | [TaskManagers/GameplayTaskManager.cs](TaskManagers/GameplayTaskManager.cs) |
+| Multiple-choice Play steps | [TaskManagers/McqFlow.cs](TaskManagers/McqFlow.cs) |
 | Demo | [TaskManagers/DemoTaskManager.cs](TaskManagers/DemoTaskManager.cs) |
-| Lesson 1 | [TaskManagers/Task1Manager.cs](TaskManagers/Task1Manager.cs) |
+| Lesson 1 (old) | [TaskManagers/Task1Manager.cs](TaskManagers/Task1Manager.cs) |
 | Lesson 2 | [TaskManagers/Task2Manager.cs](TaskManagers/Task2Manager.cs) |
 | Manager contract | [TaskManagers/ITaskManager.cs](TaskManagers/ITaskManager.cs) |
 | Temporary particle animations | [MoveTempParticles.cs](MoveTempParticles.cs) |
@@ -33,7 +35,7 @@ One `ITaskManager` is active at a time, held in `Game.CurrentTaskManager`. When 
 manager reports `IsComplete`, `ButtonNext()` swaps in the next one:
 
 ```
-TutorialTaskManager  ->  (stays)                    useDesignStudyManagers off
+TutorialTaskManager  ->  Lesson1TaskManager  ->  (stays)   useDesignStudyManagers off
 HighlightTestTaskManager -> Design_Demo -> ...      useDesignStudyManagers on
 ```
 
@@ -41,8 +43,33 @@ HighlightTestTaskManager -> Design_Demo -> ...      useDesignStudyManagers on
 > Those managers are still in the code but no longer run; sections 2 onwards describe them as they
 > were. The tutorial's screens are authored in the scene (the `Tutorial_Gameplay` PlayManager), so
 > they are not listed here. Without that object it runs Welcome -> FreeRoam -> TryPlay (see
-> `TutorialTaskManager.FallbackSteps`), then shows "Tutorial complete! Thank you." and writes the
-> trial log.
+> `TutorialTaskManager.FallbackSteps`), then hands over to Lesson 1.
+>
+> **Lesson 1** (`Lesson1TaskManager`) is authored the same way, in the `Lesson1_Gameplay`
+> PlayManager. It starts with the TV antenna and the demo's full + filtered paths. Its
+> `PhoneOptimization` Play step is a multiple-choice task with screens of its own (`McqFlow`), the
+> flow of section 3.4 without the sets:
+>
+> ```
+> Question -> Explain (Next locked 10 s) -> Correct -> next step
+>                                         -> Wrong   -> Question again
+> ```
+>
+> - Options A–D each load `Resources/phone_optimization_data/Router_downlink_{filtered,full,heatmap}_case_<X>.csv`
+>   as the demo set, so Full / Paths / Map work as usual; the phone is the receiver, ringed in black,
+>   with a letter badge where it stands in each option. The question opens on A (a wrong option).
+> - Correct answer **B** (`metrics/summary.json`'s `correct` field; its measurements put D strongest:
+>   D −34.3 dBm, B −43.6, A −52.5, C −53.0). Explanation texts are placeholders.
+> - Logged as task `Lesson1TaskManager`, name `phone_optimization`, set 0: each option pressed
+>   (`submitted: false`) and each committed answer (`submitted: true`).
+> - Leaving the step (Next after Correct, or Back on the question) puts back the antenna and demo
+>   paths. Back into it from the next step lands on the Correct screen.
+>
+> - After it, the cutscene whose Data is `materials` loads `materials_filtered/_full/_heatmap`, and
+>   the steps after keep that data (any PlayManager step can set Data; Back reloads what the earlier
+>   step had).
+>
+> When every step is done it shows "Lesson 1 complete! Thank you." and writes the trial log.
 
 Every manager implements four methods:
 
