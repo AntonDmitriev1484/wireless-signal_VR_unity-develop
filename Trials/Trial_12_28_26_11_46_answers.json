@@ -1,0 +1,26 @@
+[
+	{
+		"task": "Lesson1TaskManager",
+		"name": "FreeRoamTextEntry",
+		"set": 0,
+		"answer": "asdfasdf",
+		"submitted": true,
+		"time": 1798480006.183
+	},
+	{
+		"task": "Lesson1TaskManager",
+		"name": "phone_optimization",
+		"set": 0,
+		"answer": "B",
+		"submitted": false,
+		"time": 1798480044.775
+	},
+	{
+		"task": "Lesson1TaskManager",
+		"name": "phone_optimization",
+		"set": 0,
+		"answer": "B",
+		"submitted": true,
+		"time": 1798480072.517
+	}
+]

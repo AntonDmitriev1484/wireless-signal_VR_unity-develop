@@ -1,0 +1,181 @@
+{
+ "name": "Router_downlink_case_B",
+ "xml": "/home/anton/WiViz/v2.5_design_study/lesson1_v3/reflection_creation_data/scene/case_B/home_office_doorways.xml",
+ "tx": [
+  -6.0,
+  -5.6,
+  0.9
+ ],
+ "rx": [
+  5.0,
+  -7.6,
+  2.0
+ ],
+ "rss_point": [
+  5.0,
+  -7.45
+ ],
+ "rss_mode": "rx_height",
+ "rss_rx_dbm": -61.537704695070765,
+ "floor_point": [
+  5.0,
+  -6.6
+ ],
+ "rss_floor_dbm": -65.48956343055347,
+ "raw": {
+  "n_paths": 53,
+  "has_los": false,
+  "hist": {
+   "4": 33,
+   "3": 13,
+   "1": 2,
+   "2": 5
+  },
+  "box_bounce_paths": 7,
+  "box_bounce_best_rel_db": 0.0,
+  "strongest_type": "1-bounce",
+  "n_through_wall": 46
+ },
+ "final": {
+  "n_paths": 7,
+  "has_los": false,
+  "hist": {
+   "1": 1,
+   "2": 2,
+   "4": 3,
+   "3": 1
+  },
+  "box_bounce_paths": 6,
+  "box_bounce_best_rel_db": 0.0,
+  "strongest_type": "1-bounce",
+  "n_through_wall": 1
+ },
+ "heatmap": {
+  "cells": 3000,
+  "max_dbm": -37.95743454114424,
+  "p50_dbm": -60.51663807938622,
+  "clamped_cells": 5
+ },
+ "v25": {
+  "materials": [
+   [
+    "itu_chipboard",
+    "2.58-0.27j",
+    0.1,
+    0.0
+   ],
+   [
+    "itu_concrete",
+    "5.24-0.58j",
+    0.2,
+    0.0
+   ],
+   [
+    "itu_glass",
+    "6.31-0.11j",
+    0.1,
+    0.0
+   ],
+   [
+    "itu_marble",
+    "7.07-0.09j",
+    0.1,
+    0.0
+   ],
+   [
+    "itu_metal",
+    "1.00-35950207.17j",
+    0.1,
+    0.0
+   ],
+   [
+    "itu_wood",
+    "1.99-0.09j",
+    0.1,
+    0.0
+   ]
+  ],
+  "filtered": {
+   "rows": 7,
+   "reconstruction": {
+    "checked_paths": 7,
+    "median_db": 3.2371233125376382e-06,
+    "p99_db": 0.00014821535325747274,
+    "max_db": 0.00015673192700117562,
+    "paths_with_diffraction_or_diffuse": 0
+   },
+   "arrival_order": "path length"
+  },
+  "full": {
+   "rows": 1338,
+   "receivers": 1342,
+   "input_receivers": 1,
+   "surface_receivers": 1341,
+   "receivers_without_paths": 4,
+   "max_paths_per_receiver": 1,
+   "rx_batch": 10,
+   "max_num_paths_per_src": 100000000,
+   "reconstruction": {
+    "checked_paths": 1338,
+    "median_db": 2.4750308109746166e-06,
+    "p99_db": 0.00042274042708754725,
+    "max_db": 0.0009773585618936854,
+    "paths_with_diffraction_or_diffuse": 0
+   },
+   "seconds": 197.7
+  },
+  "heatmap": {
+   "cells": 3000,
+   "rows": 14585,
+   "path_rows": 14549,
+   "cells_without_paths": 36,
+   "top_n": 5,
+   "order": "arrival (path length)",
+   "max_sum_error_db": 1.928654933106574e-15,
+   "seconds": 37.2
+  }
+ },
+ "task": "reflection_creation",
+ "case": "B",
+ "source_condition": "reflection_creation_2_B",
+ "correct": true,
+ "note": "living room, below the kitchen wall, face towards the doorway/TV - mirrors the router onto the TV",
+ "rx_label": "TV",
+ "boxes": [
+  {
+   "name": "Metal_Cabinet",
+   "size": [
+    1.2,
+    0.4,
+    2.2
+   ],
+   "center": [
+    1.3,
+    3.4
+   ],
+   "yaw_deg": -10.227412421027353,
+   "z0": 0.0,
+   "material": "itu_metal"
+  }
+ ],
+ "moved_from_lesson": false,
+ "link": "downlink",
+ "tx_node": "Router",
+ "rx_nodes": [
+  "TV"
+ ],
+ "settings": "v2",
+ "wall_material": "itu_concrete",
+ "wall_thickness_m": 0.2,
+ "tx_power_dbm": 10.0,
+ "scene_xml": "scene/case_B/home_office_doorways.xml",
+ "files": {
+  "heatmap": "Router_downlink_heatmap_case_B.csv",
+  "filtered": "Router_downlink_filtered_case_B.csv",
+  "full": "Router_downlink_full_case_B.csv"
+ },
+ "final_sionna_csv": "intermediate/case_B/Router_downlink_case_B_paths_final_sionna.csv",
+ "heatmap_sionna_csv": "intermediate/case_B/Router_downlink_case_B_heatmap_clamped_sionna.csv",
+ "data_source": "simulated (v2.5 lesson-1 cases, demo settings v2)",
+ "seconds": 236.5
+}

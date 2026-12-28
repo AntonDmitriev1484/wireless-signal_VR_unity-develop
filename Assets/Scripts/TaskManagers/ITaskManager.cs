@@ -20,4 +20,12 @@ public interface ITaskManager
 
     // True once the manager has reached its terminal state.
     bool IsComplete { get; }
+
+    // Being replaced part-way (the Design Menu's Jump to, or Back between design managers): undo
+    // what it set up - spawned objects, running cutscenes, shown buttons. Nothing by default.
+    void Leave() { }
+
+    // Which of its states it is on, numbered as its FlowGraph description numbers them (the
+    // state count once complete). -1: not described.
+    int CurrentState => -1;
 }

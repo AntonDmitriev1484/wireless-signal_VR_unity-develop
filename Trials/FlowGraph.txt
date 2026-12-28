@@ -1,0 +1,66 @@
+WiViz flow graph: state id, what is on screen ([n] = PlayManager element n), and the ids Next can lead to.
+
+== Tutorial chain (useDesignStudyManagers off) ==
+
+Tutorial  (TutorialTaskManager)
+    0  [0] FreeRoam  "Welcome to WiViz. Use W, A, S, D to move, and your mouse to look ar..."   -> 1
+    1  [1] Cutscene 1/6  "Press 'Play' to see what a WiFi signal looks like. Then press 'Next'."   -> 2
+    2  [1] Cutscene 2/6  "This is your router sitting on the table"   -> 3
+    3  [1] Cutscene 3/6  "It sends the WiFi signal out into the room"   -> 4
+    4  [1] Cutscene 4/6  "The WiFi signal reaches your TV"   -> 5
+    5  [1] Cutscene 5/6  "The signal interacts with the whole room. Not all of it travels to ..."   -> 6
+    6  [1] Cutscene 6/6  "Press 'Paths' to highlight the signal that travels between the rout..."   -> 7
+    7  [2] FreeRoamTextEntry  "Some paths that the signal takes are stronger than others. Find the..."   -> 8
+    8  [3] Cutscene 1/2  "The signal spreads through the entire building."   -> 9
+    9  [3] Cutscene 2/2  "Press 'Map', then 'Play' to see how strong the signal is in any par..."   -> 10
+   10  [4] FreeRoamTextEntry  "Can you find a spot with weak signal strength? Describe this locati..."   -> 11
+
+Lesson 1  (Lesson1TaskManager)
+   11  [0] FreeRoamTextEntry  "Select “Full”, take a look at how the signal power changes. Write d..."   -> 12
+   12  [1] Cutscene 1/2  "The signal loses power the further it travels."   -> 13
+   13  [1] Cutscene 2/2  "The signal also loses power when it interacts with objects"   -> 14
+   14  [2] PhoneOptimization: Question   -> 15
+   15  [2] PhoneOptimization: Explain   -> 16, 17
+   16  [2] PhoneOptimization: Correct   -> 18
+   17  [2] PhoneOptimization: Wrong   -> 14
+   18  [3] Cutscene 1/1 {data: materials}  "You recently added a shelf and a metal cabinet, this is going to im..."   -> 19
+   19  [4] FreeRoamTextEntry  "What is the difference in how the signal interacts with the metal c..."   -> 20
+   20  [5] Cutscene 1/3  "The signal can travel through objects, like wood."   -> 21
+   21  [5] Cutscene 2/3  "The signal also reflects off of objects, like metal."   -> 22
+   22  [5] Cutscene 3/3  "Sometimes it does both!"   -> 23
+   23  [6] Cutscene 1/2 {data: los_creation}  "You’re moving your router and furniture around."   -> 24
+   24  [6] Cutscene 2/2  "But want to make sure your TV still gets a good signal."   -> 25
+   25  [7] LosCreation: Question   -> 26
+   26  [7] LosCreation: Explain   -> 27, 28
+   27  [7] LosCreation: Correct   -> 29
+   28  [7] LosCreation: Wrong   -> 25
+   29  [8] Cutscene 1/2 {data: reflection_creation}  "You’re moving your router and furniture around."   -> 30
+   30  [8] Cutscene 2/2  "But want to make sure your TV still gets a good signal."   -> 31
+   31  [9] ReflectionCreation: Intro   -> 32
+   32  [9] ReflectionCreation: Question   -> 33
+   33  [9] ReflectionCreation: Explain   -> 34, 36
+   34  [9] ReflectionCreation: Correct   -> 35
+   35  [9] ReflectionCreation: After   -> 37
+   36  [9] ReflectionCreation: Wrong   -> 32
+   37  Complete
+
+== Design study chain (useDesignStudyManagers on) ==
+
+Highlight Test  (HighlightTestTaskManager)
+   38  [0] FreeRoam   -> 39
+   39  [1] Cutscene 1/2  "This is the scene"   -> 40
+   40  [1] Cutscene 2/2  "This is the transmitter. Press Play, to continue."   -> 41
+
+Design: Demo  (Design_DemoTaskManager)
+   41  Placeholder screen   -> 42
+
+Design: Material  (Design_MaterialTaskManager)
+   42  Placeholder screen   -> 43
+
+Design: Comm.  (Design_CommunicationTaskManager)
+   43  Placeholder screen   -> 44
+
+Design: Interference  (Design_InterferenceTaskManager)
+   44  Placeholder screen   -> 45
+   45  Complete
+

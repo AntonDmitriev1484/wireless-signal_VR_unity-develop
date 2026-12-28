@@ -1482,7 +1482,9 @@ public class Main : MonoBehaviour
             return;
         }
 
-        List<Vector3> points = loadedRaysPath[0].PathPositions;
+        // The first filtered path: a full path ends at one of the sample points, not the receiver.
+        RayPathSet_v2 path = loadedRaysPath.Find(p => !data.IsFullPath(p)) ?? loadedRaysPath[0];
+        List<Vector3> points = path.PathPositions;
         if (points.Count < 2) return;
 
         if (directLine == null)
@@ -1536,6 +1538,11 @@ public class Main : MonoBehaviour
         for (int i = 0; i < loadedRaysPath.Count; i++)
         {
             RayPathSet_v2 rayPath = loadedRaysPath[i];
+
+            // Lines for the filtered paths only: the full set's ~1300 paths to sample points
+            // are drawn as particles, and as lines would bury the ones that matter.
+            if (data.IsFullPath(rayPath)) continue;
+
             LineRenderer lineRenderer = new GameObject("PathLine_" + rayPath.RxNum).AddComponent<LineRenderer>();
             lineRenderer.material = new Material(Shader.Find("Sprites/Default"));
             StyleRayLine(lineRenderer, highlightedRayPaths.Contains(i));

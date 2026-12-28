@@ -1,4 +1,4 @@
-// The only design step that shows the "Wooden Shelf" and "Metal Cabinet" scene objects
+// The design step that shows the "Wooden Shelf" and "Metal Cabinet" scene objects
 // (DesignSceneObjects), with a camera-facing name label above each.
 public class Design_MaterialTaskManager : DesignPlaceholderTaskManager
 {

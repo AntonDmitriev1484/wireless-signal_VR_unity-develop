@@ -1,0 +1,176 @@
+{
+ "name": "Router_downlink_case_B",
+ "xml": "/home/anton/WiViz/v2.5_design_study/lesson1_v3/los_creation_data/scene/case_B/home_office_doorways.xml",
+ "tx": [
+  0.15,
+  -4.9,
+  1.1
+ ],
+ "rx": [
+  5.0,
+  -7.6,
+  2.0
+ ],
+ "rss_point": [
+  5.0,
+  -7.45
+ ],
+ "rss_mode": "rx_height",
+ "rss_rx_dbm": -78.00389289544023,
+ "floor_point": [
+  5.0,
+  -6.6
+ ],
+ "rss_floor_dbm": -77.28957664563781,
+ "raw": {
+  "n_paths": 8,
+  "has_los": false,
+  "hist": {
+   "4": 7,
+   "3": 1
+  },
+  "box_bounce_paths": 2,
+  "box_bounce_best_rel_db": 0.0,
+  "strongest_type": "4-bounce",
+  "n_through_wall": 7
+ },
+ "final": {
+  "n_paths": 1,
+  "has_los": false,
+  "hist": {
+   "4": 1
+  },
+  "box_bounce_paths": 1,
+  "box_bounce_best_rel_db": 0.0,
+  "strongest_type": "4-bounce",
+  "n_through_wall": 0
+ },
+ "heatmap": {
+  "cells": 3000,
+  "max_dbm": -40.97565326728326,
+  "p50_dbm": -77.4457088950451,
+  "clamped_cells": 151
+ },
+ "v25": {
+  "materials": [
+   [
+    "itu_chipboard",
+    "2.58-0.27j",
+    0.1,
+    0.0
+   ],
+   [
+    "itu_concrete",
+    "5.24-0.58j",
+    0.2,
+    0.0
+   ],
+   [
+    "itu_glass",
+    "6.31-0.11j",
+    0.1,
+    0.0
+   ],
+   [
+    "itu_marble",
+    "7.07-0.09j",
+    0.1,
+    0.0
+   ],
+   [
+    "itu_metal",
+    "1.00-35950207.17j",
+    0.1,
+    0.0
+   ],
+   [
+    "itu_wood",
+    "1.99-0.09j",
+    0.1,
+    0.0
+   ]
+  ],
+  "filtered": {
+   "rows": 1,
+   "reconstruction": {
+    "checked_paths": 1,
+    "median_db": 1.597117965970016e-05,
+    "p99_db": 1.597117965970016e-05,
+    "max_db": 1.597117965970016e-05,
+    "paths_with_diffraction_or_diffuse": 0
+   },
+   "arrival_order": "path length"
+  },
+  "full": {
+   "rows": 1280,
+   "receivers": 1317,
+   "input_receivers": 1,
+   "surface_receivers": 1316,
+   "receivers_without_paths": 37,
+   "max_paths_per_receiver": 1,
+   "rx_batch": 10,
+   "max_num_paths_per_src": 100000000,
+   "reconstruction": {
+    "checked_paths": 1280,
+    "median_db": 3.850093635585445e-05,
+    "p99_db": 0.0006124995238075705,
+    "max_db": 0.013749277293985639,
+    "paths_with_diffraction_or_diffuse": 0
+   },
+   "seconds": 150.3
+  },
+  "heatmap": {
+   "cells": 3000,
+   "rows": 13039,
+   "path_rows": 12836,
+   "cells_without_paths": 203,
+   "top_n": 5,
+   "order": "arrival (path length)",
+   "max_sum_error_db": 1.928654933106574e-15,
+   "seconds": 24.8
+  }
+ },
+ "task": "los_creation",
+ "case": "B",
+ "source_condition": "los_creation_2_B",
+ "correct": false,
+ "note": "tall cabinet placed right in front of the shelf - blocks LoS",
+ "rx_label": "TV",
+ "boxes": [
+  {
+   "name": "Metal_Cabinet",
+   "size": [
+    1.6,
+    0.4,
+    2.2
+   ],
+   "center": [
+    0.55,
+    -5.3
+   ],
+   "yaw_deg": 90.0,
+   "z0": 0.0,
+   "material": "itu_metal"
+  }
+ ],
+ "moved_from_lesson": false,
+ "link": "downlink",
+ "tx_node": "Router",
+ "rx_nodes": [
+  "TV"
+ ],
+ "settings": "v2",
+ "wall_material": "itu_concrete",
+ "wall_thickness_m": 0.2,
+ "tx_power_dbm": 10.0,
+ "scene_xml": "scene/case_B/home_office_doorways.xml",
+ "files": {
+  "heatmap": "Router_downlink_heatmap_case_B.csv",
+  "filtered": "Router_downlink_filtered_case_B.csv",
+  "full": "Router_downlink_full_case_B.csv"
+ },
+ "final_sionna_csv": "intermediate/case_B/Router_downlink_case_B_paths_final_sionna.csv",
+ "heatmap_sionna_csv": "intermediate/case_B/Router_downlink_case_B_heatmap_clamped_sionna.csv",
+ "data_source": "simulated (v2.5 lesson-1 cases, demo settings v2)",
+ "seconds": 176.1
+}

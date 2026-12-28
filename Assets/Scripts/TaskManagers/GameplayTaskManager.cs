@@ -58,6 +58,10 @@ public interface IPlayFlow
     void OnAnswerSelected(int answerIdx);
     // Undo what it set up (spawned objects, datasets, buttons).
     void Exit();
+
+    // Its screens for the flow graph: how many, and which is showing (as in its FlowScreen list).
+    int ScreenCount { get; }
+    int ScreenIndex { get; }
 }
 
 public abstract class GameplayTaskManager<TPlay> : ITaskManager where TPlay : struct, Enum
@@ -118,6 +122,11 @@ public abstract class GameplayTaskManager<TPlay> : ITaskManager where TPlay : st
     // Load a step's data: Resources/<prefix>_filtered/_full/_heatmap as the demo set; null puts back
     // the manager's own data (the Inspector's demo files).
     protected virtual void UseData(string prefix) => game.Data.UseDemoFileSet(prefix);
+
+    // Called as each step is shown, with the Data in force there (null: none set, or a flow step,
+    // which loads its own). For scene objects that go with a dataset; called every time, so
+    // compare with what is already shown.
+    protected virtual void ShowSceneFor(string data) { }
 
     // The steps to run when the scene has no PlayManager (or none of its steps is playable).
     protected virtual List<Step> FallbackSteps() => new();
@@ -231,6 +240,17 @@ public abstract class GameplayTaskManager<TPlay> : ITaskManager where TPlay : st
         enterAtEnd = true;
     }
 
+    // Replaced part-way (Design Menu > Jump to): stop its cutscenes and leave its flow.
+    public virtual void Leave()
+    {
+        foreach (Step s in steps)
+            if (s.IsCutscene) s.cutscene.Abort();
+        playing = null;
+        LeaveFlow();
+        ResetButtons();
+        ui.HideTextEntry();
+    }
+
     private void LeaveFlow()
     {
         if (entered == null) return;
@@ -273,6 +293,8 @@ public abstract class GameplayTaskManager<TPlay> : ITaskManager where TPlay : st
         if (!textEntry) ui.HideTextEntry();
 
         if (step.flow == null) ApplyData();   // a flow loads its own
+        string inForce = step.flow == null ? DataFor(index) : "";
+        ShowSceneFor(inForce == "" ? null : inForce);
 
         if (step.flow != null)
         {
@@ -414,6 +436,80 @@ public abstract class GameplayTaskManager<TPlay> : ITaskManager where TPlay : st
         Transform holder = new GameObject(CUTSCENES_OBJECT).transform;
         holder.SetParent(parent, false);
         return holder;
+    }
+
+    // ==============================================================================================
+    // Flow graph (state ids)
+    // ==============================================================================================
+
+    // One state per Play step, per cutscene step and per flow screen, in step order.
+    private static int StateCount(Step s) =>
+        s.IsCutscene ? s.cutscene.StepCount : s.flow != null ? s.flow.ScreenCount : 1;
+
+    public int CurrentState
+    {
+        get
+        {
+            int n = 0;
+            for (int i = 0; i < index && i < steps.Count; i++) n += StateCount(steps[i]);
+            if (IsComplete) return n;
+            Step step = steps[index];
+            return n + (step.IsCutscene ? sub : step.flow != null ? step.flow.ScreenIndex : 0);
+        }
+    }
+
+    // The states LoadSteps would give for the PlayManager on gameplayObject, without building
+    // anything (also works in edit mode). flowScreens: a Play step's flow screens - the same flow
+    // PlayFlowFor returns for it - or null for an ordinary Play step.
+    protected static List<FlowGraph.State> Describe(string gameplayObject, Func<TPlay, FlowGraph.FlowScreen[]> flowScreens)
+    {
+        List<FlowGraph.State> states = new();
+        GameObject root = GameObject.Find(gameplayObject);
+        PlayManager manager = root != null ? root.GetComponentInChildren<PlayManager>() : null;
+
+        if (manager != null)
+        {
+            for (int i = 0; i < manager.steps.Count; i++)
+            {
+                GameplayStep a = manager.steps[i];
+                string data = string.IsNullOrWhiteSpace(a.data) ? "" : $" {{data: {a.data.Trim()}}}";
+
+                if (a.kind == GameplayStepKind.Play)
+                {
+                    if (!Enum.TryParse(a.play, out TPlay play)) continue;   // skipped, as in LoadSteps
+                    FlowGraph.FlowScreen[] screens = flowScreens?.Invoke(play);
+                    if (screens == null)
+                    {
+                        states.Add(new FlowGraph.State($"[{i}] {play}{data}{Quote(a.text)}"));
+                        continue;
+                    }
+                    int start = states.Count;
+                    foreach (FlowGraph.FlowScreen s in screens)
+                    {
+                        int[] next = new int[s.next.Length];
+                        for (int k = 0; k < next.Length; k++)
+                            next[k] = s.next[k] == FlowGraph.FlowScreen.LEAVE ? start + screens.Length : start + s.next[k];
+                        states.Add(new FlowGraph.State($"[{i}] {play}: {s.name}{data}", next));
+                    }
+                }
+                else
+                {
+                    int n = a.cutsceneSteps.Count;
+                    for (int k = 0; k < n; k++)
+                        states.Add(new FlowGraph.State($"[{i}] Cutscene {k + 1}/{n}{(k == 0 ? data : "")}{Quote(a.cutsceneSteps[k].text)}"));
+                }
+            }
+        }
+
+        if (states.Count == 0) states.Add(new FlowGraph.State("(no PlayManager steps: the built-in fallback)"));
+        return states;
+    }
+
+    private static string Quote(string text)
+    {
+        if (string.IsNullOrWhiteSpace(text)) return "";
+        string t = text.Replace('\n', ' ').Trim();
+        return t.Length > 70 ? $"  \"{t.Substring(0, 67)}...\"" : $"  \"{t}\"";
     }
 
     private static int LastSub(Step step) => step.IsCutscene ? step.cutscene.StepCount - 1 : 0;

@@ -12,6 +12,9 @@
  *  text like its particle, and the text above a receiver by each arriving path's
  *  RSS_dBm_path_arrival (see Main.AnimateTextColor).
  *
+ *  "Jump to start of": one button per task manager (Game.JumpTo) - the current one is left and
+ *  the chosen one starts from its first state; Next carries on through its chain. Closes the menu.
+ *
  *  Built entirely at runtime, so it needs nothing in the scene. Like MenuManager's menus, it is
  *  used with the cursor locked: look at an option (centre of view) and left-click.
  */
@@ -57,6 +60,7 @@ public class DesignMenu : MonoBehaviour
 
     private const float ROW_HEIGHT = 70f;      // button rows, top to bottom
     private const float PANEL_WIDTH = 420f;
+    private const float JUMP_ROW_HEIGHT = 52f;  // the two-column Jump to grid
 
     private Button hoveredButton;
     private readonly List<RaycastResult> hits = new List<RaycastResult>();
@@ -191,8 +195,9 @@ public class DesignMenu : MonoBehaviour
         canvas.sortingOrder = 100;
         raycaster = canvasObj.AddComponent<GraphicRaycaster>();
 
-        // title + 6 toggles + footer
-        float height = 70f + 6 * ROW_HEIGHT + 50f;
+        // title + 6 toggles + Jump to header and grid + footer
+        int jumpRows = (Game.JumpTargetCount + 1) / 2;
+        float height = 70f + 6 * ROW_HEIGHT + 50f + jumpRows * JUMP_ROW_HEIGHT + 50f;
 
         RectTransform root = (RectTransform)canvasObj.transform;
         root.sizeDelta = new Vector2(PANEL_WIDTH, height);
@@ -231,6 +236,19 @@ public class DesignMenu : MonoBehaviour
         textColorButton.onClick.AddListener(() => { main.ToggleAnimateTextColor(); RefreshLabels(); });
         y -= ROW_HEIGHT;
 
+        AddText(root, "Jump to start of", 24f, new Vector2(0f, y + 10f), new Vector2(400f, 40f), FontStyles.Bold);
+        y -= 50f;
+        for (int i = 0; i < Game.JumpTargetCount; i++)
+        {
+            int target = i;
+            float x = i % 2 == 0 ? -92f : 92f;
+            float rowY = y - (i / 2) * JUMP_ROW_HEIGHT;
+            Button jump = AddButton(root, new Vector2(x, rowY), out TextMeshProUGUI label, new Vector2(176f, 44f), 20f);
+            label.text = Game.JumpTargetLabel(i);
+            jump.onClick.AddListener(() => { Close(); game.JumpTo(target); });
+        }
+        y -= jumpRows * JUMP_ROW_HEIGHT;
+
         AddText(root, "Look at an option and click.  R to close.", 18f, new Vector2(0f, y + 20f),
             new Vector2(400f, 30f), FontStyles.Italic);
     }
@@ -254,13 +272,17 @@ public class DesignMenu : MonoBehaviour
         return tmp;
     }
 
-    private static Button AddButton(RectTransform parent, Vector2 position, out TextMeshProUGUI label)
+    private static Button AddButton(RectTransform parent, Vector2 position, out TextMeshProUGUI label) =>
+        AddButton(parent, position, out label, new Vector2(360f, 56f), 26f);
+
+    private static Button AddButton(RectTransform parent, Vector2 position, out TextMeshProUGUI label,
+        Vector2 size, float fontSize)
     {
         GameObject obj = new GameObject("Button", typeof(RectTransform));
         RectTransform rect = (RectTransform)obj.transform;
         rect.SetParent(parent, false);
         rect.anchoredPosition = position;
-        rect.sizeDelta = new Vector2(360f, 56f);
+        rect.sizeDelta = size;
 
         Image image = obj.AddComponent<Image>();
         image.color = BUTTON_COLOR;
@@ -271,7 +293,7 @@ public class DesignMenu : MonoBehaviour
         // pointer states never fire); keep the built-in tint from fighting it.
         button.transition = Selectable.Transition.None;
 
-        label = AddText(rect, "", 26f, Vector2.zero, rect.sizeDelta, FontStyles.Normal);
+        label = AddText(rect, "", fontSize, Vector2.zero, rect.sizeDelta, FontStyles.Normal);
         return button;
     }
 }

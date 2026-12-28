@@ -67,9 +67,29 @@ HighlightTestTaskManager -> Design_Demo -> ...      useDesignStudyManagers on
 >
 > - After it, the cutscene whose Data is `materials` loads `materials_filtered/_full/_heatmap`, and
 >   the steps after keep that data (any PlayManager step can set Data; Back reloads what the earlier
->   step had).
+>   step had). While it is in force the Wooden Shelf and Metal Cabinet are shown, each with its
+>   name label above it (as in `Design_MaterialTaskManager`).
+> - `LosCreation` and `ReflectionCreation` are the same flow with a cabinet that moves (Task1's
+>   sections 3.5 and 3.6, without sets): each option's dataset and cabinet model come from
+>   `los_creation_data/` / `reflection_creation_data/` (`unity_models/case_<X>_cabinet`), in the
+>   option's colour with a letter badge; the TV antenna stays put. Correct answers per
+>   `metrics/summary.json`: los_creation **A**, reflection_creation **B**. On Correct only the right
+>   cabinet stays; los_creation draws the paths, reflection_creation highlights in green the paths
+>   bouncing off the cabinet, then an After screen (transmission through the wall) with the
+>   straight router-to-TV line. reflection_creation opens with Task1's intro screen.
+> - The cutscene before each has Data `los_creation` / `reflection_creation`: the room the
+>   question opens on (option B for los_creation, A for reflection_creation, with its cabinet).
 >
 > When every step is done it shows "Lesson 1 complete! Thank you." and writes the trial log.
+
+> **State ids.** Each screen shows its id in red at the top right (`FlowGraph`, `StateIdDisplay`).
+> The full numbered list, with what each id shows and where Next goes, is `Trials/FlowGraph.txt`
+> (rewritten each run) or Tools > WiViz > Write Flow Graph in the editor.
+
+> **Jumping (researcher).** The Design Menu (R) lists every manager of both chains under "Jump to
+> start of". Choosing one calls `Leave()` on the current manager (cutscenes stop, MCQ badges and
+> design objects go, gates release), sets the Full view, and starts the chosen one from its first
+> state; Next then follows that manager's chain.
 
 Every manager implements four methods:
 

@@ -21,6 +21,7 @@
  */
 
 using System.Collections.Generic;
+using System.Linq;
 using Unity.Cinemachine;
 using UnityEngine;
 
@@ -116,8 +117,13 @@ public class Game : MonoBehaviour
         UI.WireAnswerButtons(ButtonAnswer);
         UI.FindMenuButtons();     // must follow WireAnswerButtons - see that method's note
 
-        // Wooden Shelf / Metal Cabinet stay hidden except in Design_MaterialTaskManager.
+        // Wooden Shelf / Metal Cabinet stay hidden except in Design_MaterialTaskManager and Lesson 1's materials steps.
         DesignSceneObjects.Initialize();
+
+        // State ids (red, top right) and the graph they refer to.
+        Flow = BuildFlowGraph(useDesignStudyManagers);
+        WriteFlowGraph();
+        gameObject.AddComponent<StateIdDisplay>().Initialize(this);
 
         CurrentTaskManager = useDesignStudyManagers
             ? new HighlightTestTaskManager(this)
@@ -227,6 +233,101 @@ public class Game : MonoBehaviour
         }
 
         CurrentTaskManager.Back();
+        CurrentTaskManager.DoState();
+    }
+
+    // ==============================================================================================
+    // Jump to (Design Menu)
+    // ==============================================================================================
+
+    // The two chains, in Next order (NextManager must agree): what each manager is called, how to
+    // start it, and how it describes its states for the flow graph.
+    private sealed class ChainEntry
+    {
+        public string label;
+        public System.Type type;
+        public System.Func<Game, ITaskManager> create;
+        public System.Func<List<FlowGraph.State>> describe;
+    }
+
+    private static ChainEntry Entry<T>(string label, System.Func<Game, ITaskManager> create,
+        System.Func<List<FlowGraph.State>> describe) where T : ITaskManager =>
+        new ChainEntry { label = label, type = typeof(T), create = create, describe = describe };
+
+    private static readonly ChainEntry[] TUTORIAL_CHAIN =
+    {
+        Entry<TutorialTaskManager>("Tutorial", g => new TutorialTaskManager(g), TutorialTaskManager.DescribeStates),
+        Entry<Lesson1TaskManager>("Lesson 1", g => new Lesson1TaskManager(g), Lesson1TaskManager.DescribeStates),
+    };
+
+    private static readonly ChainEntry[] DESIGN_CHAIN =
+    {
+        Entry<HighlightTestTaskManager>("Highlight Test", g => new HighlightTestTaskManager(g), HighlightTestTaskManager.DescribeStates),
+        Entry<Design_DemoTaskManager>("Design: Demo", g => new Design_DemoTaskManager(g), DesignPlaceholderTaskManager.DescribeStates),
+        Entry<Design_MaterialTaskManager>("Design: Material", g => new Design_MaterialTaskManager(g), DesignPlaceholderTaskManager.DescribeStates),
+        Entry<Design_CommunicationTaskManager>("Design: Comm.", g => new Design_CommunicationTaskManager(g), DesignPlaceholderTaskManager.DescribeStates),
+        Entry<Design_InterferenceTaskManager>("Design: Interference", g => new Design_InterferenceTaskManager(g), DesignPlaceholderTaskManager.DescribeStates),
+    };
+
+    // The managers the Design Menu can jump to, each started from its first state. Both chains;
+    // Next carries on from there through that manager's chain.
+    private static readonly ChainEntry[] JUMP_TARGETS = TUTORIAL_CHAIN.Concat(DESIGN_CHAIN).ToArray();
+
+    // Every state of both chains, numbered: the running chain first, so its first state is 0.
+    // Reads the PlayManagers in the open scene, so it also works in edit mode (FlowGraphMenu).
+    public static FlowGraph BuildFlowGraph(bool designStudyFirst)
+    {
+        (string, IList<FlowGraph.Block>) Chain(string name, ChainEntry[] chain) =>
+            (name, chain.Select(e => new FlowGraph.Block { type = e.type, label = e.label, states = e.describe() }).ToList());
+
+        var tutorial = Chain("Tutorial chain (useDesignStudyManagers off)", TUTORIAL_CHAIN);
+        var design = Chain("Design study chain (useDesignStudyManagers on)", DESIGN_CHAIN);
+        return FlowGraph.Build(designStudyFirst ? new[] { design, tutorial } : new[] { tutorial, design });
+    }
+
+    public FlowGraph Flow { get; private set; }
+
+    // The id of the state on screen (FlowGraph), or -1.
+    public int CurrentStateId =>
+        CurrentTaskManager == null || Flow == null ? -1 : Flow.IdOf(CurrentTaskManager.GetType(), CurrentTaskManager.CurrentState);
+
+    // Trials/FlowGraph.txt beside the trial logs, rewritten each run.
+    private void WriteFlowGraph()
+    {
+        try
+        {
+            string root = System.IO.Directory.GetParent(Application.dataPath)?.FullName;
+            if (root == null) return;
+            string dir = System.IO.Path.Combine(root, "Trials");
+            System.IO.Directory.CreateDirectory(dir);
+            System.IO.File.WriteAllText(System.IO.Path.Combine(dir, "FlowGraph.txt"), Flow.ToString());
+        }
+        catch (System.Exception e)
+        {
+            Debug.LogWarning($"Game: could not write the flow graph: {e.Message}");
+        }
+    }
+
+    public static int JumpTargetCount => JUMP_TARGETS.Length;
+    public static string JumpTargetLabel(int i) => JUMP_TARGETS[i].label;
+
+    // Replace the current manager with a fresh one of JUMP_TARGETS[i], at its start.
+    public void JumpTo(int i)
+    {
+        if (i < 0 || i >= JUMP_TARGETS.Length) return;
+
+        Main.ClearAllMessageText();
+        UI.ReleaseWaitPlay();
+        UI.CancelWaitTimer();
+        Highlighter?.ClearAllHighlights();
+        Main.SetMessage("");
+
+        CurrentTaskManager?.Leave();
+        UI.HideTextEntry();
+        UI.HideAnswerButtons();
+        Main.SelectVisualization(Main.Visualization.Full);   // as at the start of the session
+
+        CurrentTaskManager = JUMP_TARGETS[i].create(this);
         CurrentTaskManager.DoState();
     }
 

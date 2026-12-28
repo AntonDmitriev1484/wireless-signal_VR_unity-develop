@@ -1,0 +1,58 @@
+[
+	{
+		"task": "Lesson1TaskManager",
+		"name": "FreeRoamTextEntry",
+		"set": 0,
+		"answer": "asdfasdf",
+		"submitted": true,
+		"time": 1798483636.048
+	},
+	{
+		"task": "Lesson1TaskManager",
+		"name": "phone_optimization",
+		"set": 0,
+		"answer": "B",
+		"submitted": false,
+		"time": 1798483652.643
+	},
+	{
+		"task": "Lesson1TaskManager",
+		"name": "phone_optimization",
+		"set": 0,
+		"answer": "B",
+		"submitted": true,
+		"time": 1798483653.506
+	},
+	{
+		"task": "Lesson1TaskManager",
+		"name": "FreeRoamTextEntry",
+		"set": 4,
+		"answer": "asdfasdf",
+		"submitted": true,
+		"time": 1798483671.835
+	},
+	{
+		"task": "Lesson1TaskManager",
+		"name": "los_creation",
+		"set": 0,
+		"answer": "A",
+		"submitted": false,
+		"time": 1798483746.365
+	},
+	{
+		"task": "Lesson1TaskManager",
+		"name": "los_creation",
+		"set": 0,
+		"answer": "A",
+		"submitted": true,
+		"time": 1798483756.142
+	},
+	{
+		"task": "Lesson1TaskManager",
+		"name": "reflection_creation",
+		"set": 0,
+		"answer": "A",
+		"submitted": true,
+		"time": 1798483814.675
+	}
+]

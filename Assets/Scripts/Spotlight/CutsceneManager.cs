@@ -453,10 +453,11 @@ public class CutsceneManager : MonoBehaviour
 
         if (usesCamera)
         {
-            if (brain != null)
-            {
-                if (brainAdded) Destroy(brain); else brain.enabled = false;
-            }
+            // Disabled, never destroyed - also when this cutscene added it. Destroy is deferred to
+            // the end of the frame, so a cutscene begun in the same frame (back-to-back cutscene
+            // steps: Finish, then the next one's Begin aborts this) would find this brain, bind
+            // its timeline to it, and lose it a moment later: its camera would never move.
+            if (brain != null) brain.enabled = false;
             brain = null;
 
             if (cam != null)

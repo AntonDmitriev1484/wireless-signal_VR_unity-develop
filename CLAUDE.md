@@ -26,7 +26,10 @@ Game (MonoBehaviour)                    gameplay: session state, manager chain, 
 ├── ObjectHighlighter                   highlight rings
 ├── SpotlightOverlay                    dims the screen except circles over chosen objects;
 │                                       driven directly or by a Timeline SpotlightTrack (Spotlight/)
-├── DesignMenu / DesignRecorder         researcher tools (R menu, F8 clip recorder)
+├── FlowGraph / StateIdDisplay           every state of both chains numbered from 0; the id on
+│                                       screen in red, top right (see "State ids" below)
+├── DesignMenu / DesignRecorder         researcher tools (R menu, F8 clip recorder); the R menu's
+│                                       "Jump to start of" restarts any manager (Game.JumpTo)
 └── CurrentTaskManager : ITaskManager   one active at a time; see TaskManagers/
       HighlightTestTaskManager -> Design_DemoTaskManager -> Design_MaterialTaskManager
         -> Design_CommunicationTaskManager -> Design_InterferenceTaskManager   (useDesignStudyManagers)
@@ -85,6 +88,9 @@ Assets/Scripts/
 1. Create `TaskManagers/<Name>TaskManager.cs` implementing `ITaskManager`, with a constructor
    that takes `Game`.
 2. Add it to `Game.NextManager`, and also to `Game.PreviousDesignManager` for the design chain.
+   Add it to its chain in `Game` (`TUTORIAL_CHAIN` / `DESIGN_CHAIN`: Jump to and state ids), with
+   a static `DescribeStates()` and a `CurrentState` that index the same states. Implement
+   `Leave()` if it spawns anything that must go when it is replaced part-way.
 3. Give it any data files in `Assets/Resources/` and load them through `game.Data`.
 4. Update `STUDY_FLOW.md`.
 
@@ -117,7 +123,20 @@ declares `public enum PlayStep`, names its GameObject, and calls `LoadSteps` in 
    (GameplayTaskManager.cs); Next/Back/answers go to the flow first. Multiple-choice tasks use
    `McqFlow` with an `McqTask` (TaskManagers/McqFlow.cs): text, answer key, and the data folder
    whose `<prefix>_{filtered,full,heatmap}_case_<A-D>.csv` are the options, e.g. Lesson1's
-   PhoneOptimization (`phone_optimization_data/`).
+   PhoneOptimization (`phone_optimization_data/`). An McqTask moves the receiver (`optionRx`) or a
+   cabinet (`cabinets`: `<folder>/unity_models/case_<X>_cabinet`), and can add an Intro / After
+   screen and path highlights on Correct. In Lesson1 a step's Data may be an MCQ task's name
+   (`los_creation`): it loads the room that task's question opens on.
+   Static path lines (`Main.ShowMainRays`) are drawn for the filtered paths only.
+
+### State ids
+Every state has an id (red, top right in Play mode), for referring to screens. `FlowGraph` numbers
+them at Start: the running chain from 0, then the other chain; one per Play step, cutscene step
+and flow screen (McqFlow: Question, Explain, Correct, Wrong), plus Complete at the end of a chain.
+The list with labels and Next edges: `Trials/FlowGraph.txt` (each run) or Tools > WiViz > Write
+Flow Graph (`Assets/Scripts/FLOW_GRAPH.txt`, from the open scene). Ids follow the scene: adding
+a step renumbers what comes after. A new flow's screens go in a `FlowScreen[]` that the
+manager's `DescribeStates` returns for that step (Lesson1's `FlowScreensFor`).
 
 ### Add a dataset
 [TODO: CSV naming (`<name>`, `<name>_heatmap`, `_filtered` / `_full`), where the files come from]

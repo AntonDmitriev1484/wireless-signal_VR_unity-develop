@@ -54,6 +54,9 @@ public class HighlightTestTaskManager : GameplayTaskManager<HighlightTestTaskMan
     };
 
     protected override string GameplayObject => GAMEPLAY_OBJECT;
+
+    // Its states for the flow graph (state ids), from the PlayManager in the scene.
+    public static List<FlowGraph.State> DescribeStates() => Describe(GAMEPLAY_OBJECT, null);
     protected override IReadOnlyDictionary<PlayStep, Question> Questions => QUESTIONS;
 
     // startAtEnd: entered with Back from the next manager, so resume on the last step.

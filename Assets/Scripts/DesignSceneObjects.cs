@@ -1,7 +1,8 @@
 using TMPro;
 using UnityEngine;
 
-// The scene objects only Design_MaterialTaskManager shows, and their name labels.
+// The Wooden Shelf and Metal Cabinet scene objects, and their name labels. Hidden at start; shown by
+// Design_MaterialTaskManager, and by Lesson1TaskManager while the materials data is loaded.
 public static class DesignSceneObjects
 {
     private const string WOODEN_SHELF = "Wooden Shelf";

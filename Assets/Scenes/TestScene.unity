@@ -637,8 +637,8 @@ Transform:
   m_GameObject: {fileID: 43488973}
   serializedVersion: 2
   m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
-  m_LocalPosition: {x: -5.23, y: 0.896, z: -1.79}
-  m_LocalScale: {x: 0.72932, y: 1.689998, z: 0.73017}
+  m_LocalPosition: {x: -5.36, y: 0.866, z: -1.765}
+  m_LocalScale: {x: 0.48384926, y: 1.689998, z: 0.64961034}
   m_ConstrainProportionsScale: 0
   m_Children: []
   m_Father: {fileID: 0}
@@ -1127,6 +1127,8 @@ Transform:
   - {fileID: 1598138005}
   - {fileID: 1759585724}
   - {fileID: 1046448325}
+  - {fileID: 1167854514}
+  - {fileID: 520739796}
   - {fileID: 30338909}
   - {fileID: 752996276}
   m_Father: {fileID: 0}
@@ -1280,7 +1282,7 @@ Transform:
   m_GameObject: {fileID: 277703720}
   serializedVersion: 2
   m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
-  m_LocalPosition: {x: -6.771, y: 0.981, z: -1.327}
+  m_LocalPosition: {x: -6.771, y: 0.951, z: -1.327}
   m_LocalScale: {x: 2.4631991, y: 1.9335029, z: 0.19926}
   m_ConstrainProportionsScale: 0
   m_Children: []
@@ -1543,6 +1545,81 @@ CanvasRenderer:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 456685164}
   m_CullTransparentMesh: 1
+--- !u!1 &520739795
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 520739796}
+  - component: {fileID: 520739797}
+  m_Layer: 0
+  m_Name: cm_reflection_creation
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!4 &520739796
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 520739795}
+  serializedVersion: 2
+  m_LocalRotation: {x: -0, y: -0.5134857, z: -0, w: 0.8580982}
+  m_LocalPosition: {x: 5.507, y: 1.4427004, z: 3.17}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 230276666}
+  m_LocalEulerAnglesHint: {x: 0, y: -61.793, z: 0}
+--- !u!114 &520739797
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 520739795}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: f9dfa5b682dcd46bda6128250e975f58, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: 
+  Priority:
+    Enabled: 0
+    m_Value: 0
+  OutputChannel: 1
+  StandbyUpdate: 2
+  m_StreamingVersion: 20241001
+  m_LegacyPriority: 0
+  Target:
+    TrackingTarget: {fileID: 0}
+    LookAtTarget: {fileID: 0}
+    CustomLookAtTarget: 0
+  Lens:
+    FieldOfView: 60.000004
+    OrthographicSize: 5
+    NearClipPlane: 0.3
+    FarClipPlane: 1000
+    Dutch: 0
+    ModeOverride: 0
+    PhysicalProperties:
+      GateFit: 2
+      SensorSize: {x: 21.946, y: 16.002}
+      LensShift: {x: 0, y: 0}
+      FocusDistance: 10
+      Iso: 200
+      ShutterSpeed: 0.005
+      Aperture: 16
+      BladeCount: 5
+      Curvature: {x: 2, y: 11}
+      BarrelClipping: 0.25
+      Anamorphism: 0
+  BlendHint: 0
 --- !u!1 &553347457
 GameObject:
   m_ObjectHideFlags: 0
@@ -4562,11 +4639,210 @@ MonoBehaviour:
         m_PreInfinity: 0
         m_PostInfinity: 0
         m_RotationOrder: 0
+  - kind: 1
+    data: los_creation
+    play: FreeRoam
+    text: 
+    cutsceneSteps:
+    - text: "You\u2019re moving your router and furniture around."
+      viewpoint: {fileID: 1167854515}
+      focus: {fileID: 0}
+      transition:
+        Style: 6
+        Time: 1
+        CustomCurve:
+          serializedVersion: 2
+          m_Curve: []
+          m_PreInfinity: 0
+          m_PostInfinity: 0
+          m_RotationOrder: 4
+      highlight: []
+      highlightRuntime: 00000000
+      order: 1
+      behaviors: 
+    - text: But want to make sure your TV still gets a good signal.
+      viewpoint: {fileID: 1167854515}
+      focus: {fileID: 0}
+      transition:
+        Style: 6
+        Time: 1
+        CustomCurve:
+          serializedVersion: 2
+          m_Curve: []
+          m_PreInfinity: 0
+          m_PostInfinity: 0
+          m_RotationOrder: 4
+      highlight: []
+      highlightRuntime: 01000000
+      order: 1
+      behaviors: 
+    onFinish: 1
+    finishTransition:
+      Style: 0
+      Time: 0
+      CustomCurve:
+        serializedVersion: 2
+        m_Curve: []
+        m_PreInfinity: 0
+        m_PostInfinity: 0
+        m_RotationOrder: 0
+  - kind: 0
+    data: 
+    play: LosCreation
+    text: 
+    cutsceneSteps: []
+    onFinish: 0
+    finishTransition:
+      Style: 0
+      Time: 0
+      CustomCurve:
+        serializedVersion: 2
+        m_Curve: []
+        m_PreInfinity: 0
+        m_PostInfinity: 0
+        m_RotationOrder: 0
+  - kind: 1
+    data: reflection_creation
+    play: FreeRoam
+    text: 
+    cutsceneSteps:
+    - text: "You\u2019re moving your router and furniture around."
+      viewpoint: {fileID: 1167854515}
+      focus: {fileID: 0}
+      transition:
+        Style: 6
+        Time: 1
+        CustomCurve:
+          serializedVersion: 2
+          m_Curve: []
+          m_PreInfinity: 0
+          m_PostInfinity: 0
+          m_RotationOrder: 4
+      highlight: []
+      highlightRuntime: 00000000
+      order: 1
+      behaviors: 
+    - text: But want to make sure your TV still gets a good signal.
+      viewpoint: {fileID: 1167854515}
+      focus: {fileID: 0}
+      transition:
+        Style: 6
+        Time: 1
+        CustomCurve:
+          serializedVersion: 2
+          m_Curve: []
+          m_PreInfinity: 0
+          m_PostInfinity: 0
+          m_RotationOrder: 4
+      highlight: []
+      highlightRuntime: 01000000
+      order: 1
+      behaviors: 
+    onFinish: 1
+    finishTransition:
+      Style: 0
+      Time: 0
+      CustomCurve:
+        serializedVersion: 2
+        m_Curve: []
+        m_PreInfinity: 0
+        m_PostInfinity: 0
+        m_RotationOrder: 0
+  - kind: 0
+    data: 
+    play: ReflectionCreation
+    text: 
+    cutsceneSteps: []
+    onFinish: 0
+    finishTransition:
+      Style: 0
+      Time: 0
+      CustomCurve:
+        serializedVersion: 2
+        m_Curve: []
+        m_PreInfinity: 0
+        m_PostInfinity: 0
+        m_RotationOrder: 0
 --- !u!1 &1100000004 stripped
 GameObject:
   m_CorrespondingSourceObject: {fileID: 4718000000000000001, guid: a39bbc0c5baa4279b5b9054643e161c6, type: 3}
   m_PrefabInstance: {fileID: 752996275}
   m_PrefabAsset: {fileID: 0}
+--- !u!1 &1167854513
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 1167854514}
+  - component: {fileID: 1167854515}
+  m_Layer: 0
+  m_Name: cm_los_creation
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!4 &1167854514
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1167854513}
+  serializedVersion: 2
+  m_LocalRotation: {x: -0, y: 0.4635648, z: -0, w: 0.88606304}
+  m_LocalPosition: {x: -6.548, y: 1.4427004, z: 3.701}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 230276666}
+  m_LocalEulerAnglesHint: {x: 0, y: 55.235, z: 0}
+--- !u!114 &1167854515
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1167854513}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: f9dfa5b682dcd46bda6128250e975f58, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: 
+  Priority:
+    Enabled: 0
+    m_Value: 0
+  OutputChannel: 1
+  StandbyUpdate: 2
+  m_StreamingVersion: 20241001
+  m_LegacyPriority: 0
+  Target:
+    TrackingTarget: {fileID: 0}
+    LookAtTarget: {fileID: 0}
+    CustomLookAtTarget: 0
+  Lens:
+    FieldOfView: 60.000004
+    OrthographicSize: 5
+    NearClipPlane: 0.3
+    FarClipPlane: 1000
+    Dutch: 0
+    ModeOverride: 0
+    PhysicalProperties:
+      GateFit: 2
+      SensorSize: {x: 21.946, y: 16.002}
+      LensShift: {x: 0, y: 0}
+      FocusDistance: 10
+      Iso: 200
+      ShutterSpeed: 0.005
+      Aperture: 16
+      BladeCount: 5
+      Curvature: {x: 2, y: 11}
+      BarrelClipping: 0.25
+      Anamorphism: 0
+  BlendHint: 0
 --- !u!1 &1170574762
 GameObject:
   m_ObjectHideFlags: 0

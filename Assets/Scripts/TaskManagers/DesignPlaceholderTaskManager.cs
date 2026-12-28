@@ -8,6 +8,8 @@
  *  placeholder state for now: fill in PlaceholderText / OnEnter / OnExit.
  */
 
+using System.Collections.Generic;
+
 // Single-state placeholder manager: shows its text, and finishes on the next Next.
 public abstract class DesignPlaceholderTaskManager : ITaskManager
 {
@@ -30,6 +32,10 @@ public abstract class DesignPlaceholderTaskManager : ITaskManager
     protected abstract string PlaceholderText { get; }
 
     public bool IsComplete => state == State.END;
+
+    // One state (the placeholder screen) in the flow graph.
+    public int CurrentState => IsComplete ? 1 : 0;
+    public static List<FlowGraph.State> DescribeStates() => new() { new FlowGraph.State("Placeholder screen") };
 
     public void OnAnswerSelected(int answerIdx) { }
 
