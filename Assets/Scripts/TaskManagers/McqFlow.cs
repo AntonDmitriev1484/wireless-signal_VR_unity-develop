@@ -6,8 +6,8 @@
  *  The flow of Task1Manager's MCQs, without its sets: one answer key, and every option is a
  *  dataset of its own in one folder of Assets/Resources.
  *
- *      [Intro] -> Question -> Explain (Next locked EXPLAIN_SECONDS) -> Correct -> [After] -> (done)
- *                                                                  -> Wrong   -> Question again
+ *      [Intro] -> Question -> Correct -> [After] -> (done)
+ *                          -> Wrong   -> Question again
  *
  *  Intro and After are shown only when the task has their text. The question starts on the
  *  opening option (A, or B when A is right), so there is something to look at without giving the
@@ -73,14 +73,10 @@ public sealed class McqTask
 
 public sealed class McqFlow : IPlayFlow
 {
-    private enum Screen { Intro, Question, Explain, Correct, After, Wrong }
+    private enum Screen { Intro, Question, Correct, After, Wrong }
 
     private static readonly char[] LETTERS = { 'A', 'B', 'C', 'D' };
 
-    // How long the "explain your answer" screen keeps Next locked.
-    private const float EXPLAIN_SECONDS = 10f;
-
-    private const string EXPLAIN_TEXT = "Explain to the researcher why you chose your answer.";
     private const string WRONG_FALLBACK = "Not quite. Look at the paths and the heatmap and try another option.";
 
     // How far outside the cabinet's mesh an interaction point may sit and still count as a bounce
@@ -96,7 +92,7 @@ public sealed class McqFlow : IPlayFlow
 
     private Screen screen;
     private int selected = -1;          // 0..3
-    private bool answerWasCorrect;      // decided at Next on the question, shown a screen later
+    private bool answerWasCorrect;      // decided at Next on the question
     private int loaded = -1;            // option whose dataset is loaded, -1 none
     private bool shownRays;             // this flow drew the path lines (so it takes them down)
 
@@ -152,7 +148,6 @@ public sealed class McqFlow : IPlayFlow
         List<Screen> list = new();
         if (!string.IsNullOrEmpty(t.intro)) list.Add(Screen.Intro);
         list.Add(Screen.Question);
-        list.Add(Screen.Explain);
         list.Add(Screen.Correct);
         if (!string.IsNullOrEmpty(t.afterText)) list.Add(Screen.After);
         list.Add(Screen.Wrong);
@@ -173,8 +168,7 @@ public sealed class McqFlow : IPlayFlow
             result[i] = s switch
             {
                 Screen.Intro => new("Intro", I(Screen.Question)),
-                Screen.Question => new("Question", I(Screen.Explain)),
-                Screen.Explain => new("Explain", I(Screen.Correct), I(Screen.Wrong)),
+                Screen.Question => new("Question", I(Screen.Correct), I(Screen.Wrong)),
                 Screen.Correct => new("Correct", after ? I(Screen.After) : FlowGraph.FlowScreen.LEAVE),
                 Screen.After => new("After", FlowGraph.FlowScreen.LEAVE),
                 _ => new("Wrong", I(Screen.Question)),
@@ -208,7 +202,6 @@ public sealed class McqFlow : IPlayFlow
             int c = CorrectIndex;
             if (Has(Screen.Intro)) history.Add(new Snapshot { screen = Screen.Intro, selected = c });
             history.Add(new Snapshot { screen = Screen.Question, selected = c });
-            history.Add(new Snapshot { screen = Screen.Explain, selected = c, answerWasCorrect = true });
             if (Has(Screen.After)) history.Add(new Snapshot { screen = Screen.Correct, selected = c, answerWasCorrect = true });
             screen = Has(Screen.After) ? Screen.After : Screen.Correct;
             selected = c;
@@ -239,11 +232,6 @@ public sealed class McqFlow : IPlayFlow
                 TrialLog.Answer(logTask, task.name, 0, LETTERS[selected], true);
                 Push();
                 answerWasCorrect = LETTERS[selected] == task.correct;
-                screen = Screen.Explain;
-                return false;
-
-            case Screen.Explain:
-                Push();
                 screen = answerWasCorrect ? Screen.Correct : Screen.Wrong;
                 return false;
 
@@ -295,13 +283,6 @@ public sealed class McqFlow : IPlayFlow
             case Screen.Question:
                 ui.QuestionText.text = prompt;
                 ShowButtons(true);
-                break;
-
-            case Screen.Explain:
-                // Asked before the answer is revealed, so what they say is their own reasoning.
-                ui.QuestionText.text = EXPLAIN_TEXT;
-                ShowButtons(false);
-                ui.WaitTimer(EXPLAIN_SECONDS);
                 break;
 
             case Screen.Correct:

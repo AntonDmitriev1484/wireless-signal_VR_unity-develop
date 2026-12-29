@@ -42,15 +42,15 @@ public class Lesson1TaskManager : GameplayTaskManager<Lesson1TaskManager.PlaySte
         [TextEntry]
         FreeRoamTextEntry,
 
-        [Tooltip("Multiple choice: which of four spots gives the phone the best signal? Each option (A-D) loads its own dataset from phone_optimization_data/. After Next: an explain-to-the-researcher screen (Next locked 10 s), then the right or wrong explanation; a wrong answer goes back to the question. Its question can be set below (empty = the built-in question).")]
+        [Tooltip("Multiple choice: which of four spots gives the phone the best signal? Each option (A-D) loads its own dataset from phone_optimization_data/. After Next: the right or wrong explanation; a wrong answer goes back to the question. Its question can be set below (empty = the built-in question).")]
         [EditableText]
         PhoneOptimization,
 
-        [Tooltip("Multiple choice: where should the cabinet go so the TV keeps a strong signal? Each option (A-D) loads its own dataset and cabinet from los_creation_data/. Explain screen (Next locked 10 s), then the right or wrong explanation; the right one shows the paths. A wrong answer goes back to the question. Its question can be set below (empty = the built-in question).")]
+        [Tooltip("Multiple choice: where should the cabinet go so the TV keeps a strong signal? Each option (A-D) loads its own dataset and cabinet from los_creation_data/. After Next: the right or wrong explanation; the right one shows the paths. A wrong answer goes back to the question. Its question can be set below (empty = the built-in question).")]
         [EditableText]
         LosCreation,
 
-        [Tooltip("Multiple choice: where should the metal cabinet go to reflect the signal to the TV? Opens with an intro screen. Each option (A-D) loads its own dataset and cabinet from reflection_creation_data/. Explain screen (Next locked 10 s), then the right or wrong explanation; the right one highlights the paths bouncing off the cabinet, then a screen on transmission through the wall. Its question can be set below (empty = the built-in question).")]
+        [Tooltip("Multiple choice: where should the metal cabinet go to reflect the signal to the TV? Opens with an intro screen. Each option (A-D) loads its own dataset and cabinet from reflection_creation_data/. After Next: the right or wrong explanation; the right one highlights the paths bouncing off the cabinet, then a screen on transmission through the wall. Its question can be set below (empty = the built-in question).")]
         [EditableText]
         ReflectionCreation,
     }
@@ -62,7 +62,7 @@ public class Lesson1TaskManager : GameplayTaskManager<Lesson1TaskManager.PlaySte
     private static readonly McqTask PHONE_OPTIMIZATION = new McqTask
     {
         name = "phone_optimization",
-        prompt = "You're using your phone. Which one of these locations will give you the best signal strength?",
+        prompt = "You're using your phone. Which one of these locations will give you the highest signal strength?",
         correct = 'B',
         correctText = "[Placeholder] Correct! B gets the strongest signal.",
         wrongText =
@@ -173,7 +173,9 @@ public class Lesson1TaskManager : GameplayTaskManager<Lesson1TaskManager.PlaySte
 
     // The Wooden Shelf and Metal Cabinet (with their labels, as in Design_MaterialTaskManager) are
     // in the room whenever the materials data is: the step that sets Data = materials and after.
+    // They fade in when they appear (the materials cutscene), MATERIALS_FADE_SECONDS.
     private const string MATERIALS_DATA = "materials";
+    private const float MATERIALS_FADE_SECONDS = 2f;
     private bool materialObjectsShown;
 
     // Data naming an MCQ task: the room its question opens on (that option's dataset).
@@ -212,7 +214,7 @@ public class Lesson1TaskManager : GameplayTaskManager<Lesson1TaskManager.PlaySte
     private void ShowMaterialObjects(bool show)
     {
         if (show == materialObjectsShown) return;
-        DesignSceneObjects.ShowMaterialObjects(show);
+        DesignSceneObjects.ShowMaterialObjects(show, show ? MATERIALS_FADE_SECONDS : 0f);
         materialObjectsShown = show;
     }
 

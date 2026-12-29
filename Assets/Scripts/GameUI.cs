@@ -176,9 +176,10 @@ public class GameUI
             if (label != null && label.text != wanted) label.text = wanted;
     }
 
-    // Full / Paths / Map are opaque white while their layer is on; off, they keep their scene
-    // colour (white at 0.4 alpha), so "on" reads as the brighter button. Awaited buttons are left
-    // to the gate.
+    // Invariant: the button of the selected layer (Main.SelectedVisualization) is opaque white,
+    // re-applied every frame; off, they keep their scene colour (white at 0.4 alpha), so "on" reads
+    // as the brighter button. Only a button a gate is waiting on right now (yellow) is left to the
+    // gate.
     private static readonly Color VIZ_ACTIVE_COLOR = new Color(1f, 1f, 1f, 1f);
     private readonly Dictionary<Button, Color> vizButtonBaseColors = new Dictionary<Button, Color>();
 
@@ -192,7 +193,7 @@ public class GameUI
     private void SetVizButtonHighlight(Button button, bool active)
     {
         if (button == null || button.targetGraphic == null) return;
-        if (awaitedButtons.Contains(button)) return;
+        if (highlightingAwaited && awaitedButtons.Contains(button)) return;
 
         if (!vizButtonBaseColors.TryGetValue(button, out Color baseColor))
         {
@@ -291,8 +292,14 @@ public class GameUI
             if (button != null && button.targetGraphic != null && i < awaitedSavedColors.Count)
                 button.targetGraphic.color = awaitedSavedColors[i];
         }
+        // Forgotten, so the visualization highlight takes the buttons back: a gated Paths button
+        // that was just pressed is the selected layer and must turn white, not keep the faded
+        // colour saved before it was pressed.
+        awaitedButtons.Clear();
+        awaitedSavedColors.Clear();
 
         UnhookAwaitedButton();
+        RefreshVizButtonHighlights();
     }
 
     private void UnhookAwaitedButton()

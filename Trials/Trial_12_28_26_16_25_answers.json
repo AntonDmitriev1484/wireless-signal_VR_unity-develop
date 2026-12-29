@@ -1,0 +1,34 @@
+[
+	{
+		"task": "Lesson1TaskManager",
+		"name": "FreeRoamTextEntry",
+		"set": 0,
+		"answer": "asdfasdf",
+		"submitted": true,
+		"time": 1798496726.673
+	},
+	{
+		"task": "Lesson1TaskManager",
+		"name": "phone_optimization",
+		"set": 0,
+		"answer": "B",
+		"submitted": false,
+		"time": 1798496743.669
+	},
+	{
+		"task": "Lesson1TaskManager",
+		"name": "phone_optimization",
+		"set": 0,
+		"answer": "B",
+		"submitted": true,
+		"time": 1798496744.874
+	},
+	{
+		"task": "Lesson1TaskManager",
+		"name": "FreeRoamTextEntry",
+		"set": 5,
+		"answer": "asdfasdf",
+		"submitted": true,
+		"time": 1798496768.965
+	}
+]

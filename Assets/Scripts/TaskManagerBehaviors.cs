@@ -9,6 +9,7 @@
  *                   together: Next waits for both. Back still works (it releases the gates).
  *    Play...OnStart the particle animation restarts and plays as soon as the step is shown, with
  *                   the named layer made opaque.
+ *    SelectFull     Full becomes the selected visualization; playback is left as it was.
  *
  *  Actions run before gates, whatever their order in the list: starting the animation presses
  *  Play/Restart in code, which would otherwise open a NextAfterPlay gate at once.
@@ -38,6 +39,9 @@ public enum TaskManagerBehavior
 
     // ---- gates (continued)
     [Tooltip("Next unlocks 7 seconds after the step is shown.")] NextAfter7s,
+
+    // ---- actions (continued)
+    [Tooltip("Make Full the selected visualization (full paths opaque) without starting the animation.")] SelectFull,
 }
 
 public static class Hook
@@ -103,6 +107,10 @@ public static class Hook
             case TaskManagerBehavior.PlayFullOnStart:
                 main.SelectVisualization(Main.Visualization.Full);
                 PlayFromStart(main);
+                break;
+
+            case TaskManagerBehavior.SelectFull:
+                main.SelectVisualization(Main.Visualization.Full);
                 break;
 
             case TaskManagerBehavior.PlayPathsOnStart:

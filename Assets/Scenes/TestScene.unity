@@ -637,7 +637,7 @@ Transform:
   m_GameObject: {fileID: 43488973}
   serializedVersion: 2
   m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
-  m_LocalPosition: {x: -5.36, y: 0.866, z: -1.765}
+  m_LocalPosition: {x: -5.36, y: 0.892, z: -1.765}
   m_LocalScale: {x: 0.48384926, y: 1.689998, z: 0.64961034}
   m_ConstrainProportionsScale: 0
   m_Children: []
@@ -1130,6 +1130,8 @@ Transform:
   - {fileID: 1167854514}
   - {fileID: 520739796}
   - {fileID: 30338909}
+  - {fileID: 1599555497}
+  - {fileID: 1651804547}
   - {fileID: 752996276}
   m_Father: {fileID: 0}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
@@ -4452,8 +4454,8 @@ MonoBehaviour:
   - kind: 0
     data: 
     play: FreeRoamTextEntry
-    text: "Select \u201CFull\u201D, take a look at how the signal power changes.
-      Write down 2 ways that signal power changes."
+    text: "Select \u201CFull\u201D and \u201CPlay\u201D, take a look at how the signal
+      power changes. Write down 2 ways that signal power changes."
     cutsceneSteps: []
     onFinish: 0
     finishTransition:
@@ -4470,7 +4472,7 @@ MonoBehaviour:
     play: FreeRoam
     text: 
     cutsceneSteps:
-    - text: The signal loses power the further it travels.
+    - text: The signal loses strength the further it travels.
       viewpoint: {fileID: 1721598424}
       focus: {fileID: 0}
       transition:
@@ -4486,7 +4488,7 @@ MonoBehaviour:
       highlightRuntime: 03000000
       order: 1
       behaviors: 0400000006000000
-    - text: The signal also loses power when it interacts with objects
+    - text: The signal also loses strength when it interacts with objects
       viewpoint: {fileID: 1046448326}
       focus: {fileID: 0}
       transition:
@@ -4529,12 +4531,11 @@ MonoBehaviour:
         m_PostInfinity: 0
         m_RotationOrder: 0
   - kind: 1
-    data: materials
+    data: 
     play: FreeRoam
     text: 
     cutsceneSteps:
-    - text: You recently added a shelf and a metal cabinet, this is going to impact
-        the signal everywhere.
+    - text: The environment changes how the WiFi signal behaves.
       viewpoint: {fileID: 30338910}
       focus: {fileID: 0}
       transition:
@@ -4549,7 +4550,39 @@ MonoBehaviour:
       highlight: []
       highlightRuntime: 
       order: 1
-      behaviors: 00000000
+      behaviors: 07000000
+    onFinish: 1
+    finishTransition:
+      Style: 0
+      Time: 0
+      CustomCurve:
+        serializedVersion: 2
+        m_Curve: []
+        m_PreInfinity: 0
+        m_PostInfinity: 0
+        m_RotationOrder: 0
+  - kind: 1
+    data: materials
+    play: FreeRoam
+    text: 
+    cutsceneSteps:
+    - text: Adding new materials to the environment, changes the signal. Suppose
+        you just added some new furniture.
+      viewpoint: {fileID: 30338910}
+      focus: {fileID: 0}
+      transition:
+        Style: 6
+        Time: 1
+        CustomCurve:
+          serializedVersion: 2
+          m_Curve: []
+          m_PreInfinity: 0
+          m_PostInfinity: 0
+          m_RotationOrder: 4
+      highlight: []
+      highlightRuntime: 
+      order: 1
+      behaviors: 
     onFinish: 1
     finishTransition:
       Style: 0
@@ -4581,7 +4614,7 @@ MonoBehaviour:
     play: FreeRoam
     text: 
     cutsceneSteps:
-    - text: The signal can travel through objects, like wood.
+    - text: WiFi signal can pass through wood, or thin walls.
       viewpoint: {fileID: 30338910}
       focus: {fileID: 0}
       transition:
@@ -4596,8 +4629,8 @@ MonoBehaviour:
       highlight: []
       highlightRuntime: 
       order: 1
-      behaviors: 04000000
-    - text: The signal also reflects off of objects, like metal.
+      behaviors: 03000000
+    - text: WiFi reflects off of metal
       viewpoint: {fileID: 1598138006}
       focus: {fileID: 0}
       transition:
@@ -4609,10 +4642,11 @@ MonoBehaviour:
           m_PreInfinity: 0
           m_PostInfinity: 0
           m_RotationOrder: 4
-      highlight: []
+      highlight:
+      - {fileID: 1599555498}
       highlightRuntime: 
       order: 1
-      behaviors: 04000000
+      behaviors: 03000000
     - text: Sometimes it does both!
       viewpoint: {fileID: 1759585725}
       focus: {fileID: 0}
@@ -4625,10 +4659,11 @@ MonoBehaviour:
           m_PreInfinity: 0
           m_PostInfinity: 0
           m_RotationOrder: 4
-      highlight: []
+      highlight:
+      - {fileID: 1651804548}
       highlightRuntime: 
       order: 1
-      behaviors: 04000000
+      behaviors: 03000000
     onFinish: 0
     finishTransition:
       Style: 0
@@ -20736,13 +20771,13 @@ Transform:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 1598138004}
   serializedVersion: 2
-  m_LocalRotation: {x: -0, y: 0.27850977, z: -0, w: 0.96043336}
-  m_LocalPosition: {x: -5.544, y: 1.4427004, z: -3.792}
+  m_LocalRotation: {x: -0, y: 0.6499024, z: -0, w: 0.7600177}
+  m_LocalPosition: {x: -7.739, y: 1.4427004, z: -2.365}
   m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children: []
   m_Father: {fileID: 230276666}
-  m_LocalEulerAnglesHint: {x: 0, y: 32.343, z: 0}
+  m_LocalEulerAnglesHint: {x: 0, y: 81.068, z: 0}
 --- !u!114 &1598138006
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -20786,6 +20821,77 @@ MonoBehaviour:
       BarrelClipping: 0.25
       Anamorphism: 0
   BlendHint: 0
+--- !u!1001 &1599555496
+PrefabInstance:
+  m_ObjectHideFlags: 0
+  serializedVersion: 2
+  m_Modification:
+    serializedVersion: 3
+    m_TransformParent: {fileID: 230276666}
+    m_Modifications:
+    - target: {fileID: 4718000000000000001, guid: a39bbc0c5baa4279b5b9054643e161c6, type: 3}
+      propertyPath: m_Name
+      value: CameraCue_metal
+      objectReference: {fileID: 0}
+    - target: {fileID: 4718000000000000002, guid: a39bbc0c5baa4279b5b9054643e161c6, type: 3}
+      propertyPath: m_LocalPosition.x
+      value: -5.717
+      objectReference: {fileID: 0}
+    - target: {fileID: 4718000000000000002, guid: a39bbc0c5baa4279b5b9054643e161c6, type: 3}
+      propertyPath: m_LocalPosition.y
+      value: 1.188
+      objectReference: {fileID: 0}
+    - target: {fileID: 4718000000000000002, guid: a39bbc0c5baa4279b5b9054643e161c6, type: 3}
+      propertyPath: m_LocalPosition.z
+      value: -2.01
+      objectReference: {fileID: 0}
+    - target: {fileID: 4718000000000000002, guid: a39bbc0c5baa4279b5b9054643e161c6, type: 3}
+      propertyPath: m_LocalRotation.w
+      value: 1
+      objectReference: {fileID: 0}
+    - target: {fileID: 4718000000000000002, guid: a39bbc0c5baa4279b5b9054643e161c6, type: 3}
+      propertyPath: m_LocalRotation.x
+      value: -0
+      objectReference: {fileID: 0}
+    - target: {fileID: 4718000000000000002, guid: a39bbc0c5baa4279b5b9054643e161c6, type: 3}
+      propertyPath: m_LocalRotation.y
+      value: -0
+      objectReference: {fileID: 0}
+    - target: {fileID: 4718000000000000002, guid: a39bbc0c5baa4279b5b9054643e161c6, type: 3}
+      propertyPath: m_LocalRotation.z
+      value: -0
+      objectReference: {fileID: 0}
+    - target: {fileID: 4718000000000000002, guid: a39bbc0c5baa4279b5b9054643e161c6, type: 3}
+      propertyPath: m_LocalEulerAnglesHint.x
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 4718000000000000002, guid: a39bbc0c5baa4279b5b9054643e161c6, type: 3}
+      propertyPath: m_LocalEulerAnglesHint.y
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 4718000000000000002, guid: a39bbc0c5baa4279b5b9054643e161c6, type: 3}
+      propertyPath: m_LocalEulerAnglesHint.z
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 4718000000000000003, guid: a39bbc0c5baa4279b5b9054643e161c6, type: 3}
+      propertyPath: m_Radius
+      value: 0.5
+      objectReference: {fileID: 0}
+    m_RemovedComponents: []
+    m_RemovedGameObjects: []
+    m_AddedGameObjects: []
+    m_AddedComponents: []
+  m_SourcePrefab: {fileID: 100100000, guid: a39bbc0c5baa4279b5b9054643e161c6, type: 3}
+--- !u!4 &1599555497 stripped
+Transform:
+  m_CorrespondingSourceObject: {fileID: 4718000000000000002, guid: a39bbc0c5baa4279b5b9054643e161c6, type: 3}
+  m_PrefabInstance: {fileID: 1599555496}
+  m_PrefabAsset: {fileID: 0}
+--- !u!1 &1599555498 stripped
+GameObject:
+  m_CorrespondingSourceObject: {fileID: 4718000000000000001, guid: a39bbc0c5baa4279b5b9054643e161c6, type: 3}
+  m_PrefabInstance: {fileID: 1599555496}
+  m_PrefabAsset: {fileID: 0}
 --- !u!1 &1608611740
 GameObject:
   m_ObjectHideFlags: 0
@@ -21006,6 +21112,77 @@ CanvasRenderer:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 1635150385}
   m_CullTransparentMesh: 1
+--- !u!1001 &1651804546
+PrefabInstance:
+  m_ObjectHideFlags: 0
+  serializedVersion: 2
+  m_Modification:
+    serializedVersion: 3
+    m_TransformParent: {fileID: 230276666}
+    m_Modifications:
+    - target: {fileID: 4718000000000000001, guid: a39bbc0c5baa4279b5b9054643e161c6, type: 3}
+      propertyPath: m_Name
+      value: CameraCue_wall
+      objectReference: {fileID: 0}
+    - target: {fileID: 4718000000000000002, guid: a39bbc0c5baa4279b5b9054643e161c6, type: 3}
+      propertyPath: m_LocalPosition.x
+      value: -5.717
+      objectReference: {fileID: 0}
+    - target: {fileID: 4718000000000000002, guid: a39bbc0c5baa4279b5b9054643e161c6, type: 3}
+      propertyPath: m_LocalPosition.y
+      value: 1.297
+      objectReference: {fileID: 0}
+    - target: {fileID: 4718000000000000002, guid: a39bbc0c5baa4279b5b9054643e161c6, type: 3}
+      propertyPath: m_LocalPosition.z
+      value: -4.03
+      objectReference: {fileID: 0}
+    - target: {fileID: 4718000000000000002, guid: a39bbc0c5baa4279b5b9054643e161c6, type: 3}
+      propertyPath: m_LocalRotation.w
+      value: 1
+      objectReference: {fileID: 0}
+    - target: {fileID: 4718000000000000002, guid: a39bbc0c5baa4279b5b9054643e161c6, type: 3}
+      propertyPath: m_LocalRotation.x
+      value: -0
+      objectReference: {fileID: 0}
+    - target: {fileID: 4718000000000000002, guid: a39bbc0c5baa4279b5b9054643e161c6, type: 3}
+      propertyPath: m_LocalRotation.y
+      value: -0
+      objectReference: {fileID: 0}
+    - target: {fileID: 4718000000000000002, guid: a39bbc0c5baa4279b5b9054643e161c6, type: 3}
+      propertyPath: m_LocalRotation.z
+      value: -0
+      objectReference: {fileID: 0}
+    - target: {fileID: 4718000000000000002, guid: a39bbc0c5baa4279b5b9054643e161c6, type: 3}
+      propertyPath: m_LocalEulerAnglesHint.x
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 4718000000000000002, guid: a39bbc0c5baa4279b5b9054643e161c6, type: 3}
+      propertyPath: m_LocalEulerAnglesHint.y
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 4718000000000000002, guid: a39bbc0c5baa4279b5b9054643e161c6, type: 3}
+      propertyPath: m_LocalEulerAnglesHint.z
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 4718000000000000003, guid: a39bbc0c5baa4279b5b9054643e161c6, type: 3}
+      propertyPath: m_Radius
+      value: 0.7
+      objectReference: {fileID: 0}
+    m_RemovedComponents: []
+    m_RemovedGameObjects: []
+    m_AddedGameObjects: []
+    m_AddedComponents: []
+  m_SourcePrefab: {fileID: 100100000, guid: a39bbc0c5baa4279b5b9054643e161c6, type: 3}
+--- !u!4 &1651804547 stripped
+Transform:
+  m_CorrespondingSourceObject: {fileID: 4718000000000000002, guid: a39bbc0c5baa4279b5b9054643e161c6, type: 3}
+  m_PrefabInstance: {fileID: 1651804546}
+  m_PrefabAsset: {fileID: 0}
+--- !u!1 &1651804548 stripped
+GameObject:
+  m_CorrespondingSourceObject: {fileID: 4718000000000000001, guid: a39bbc0c5baa4279b5b9054643e161c6, type: 3}
+  m_PrefabInstance: {fileID: 1651804546}
+  m_PrefabAsset: {fileID: 0}
 --- !u!1001 &1673545682
 PrefabInstance:
   m_ObjectHideFlags: 0
@@ -23324,7 +23501,7 @@ MonoBehaviour:
       highlightRuntime: 
       order: 1
       behaviors: 03000000
-    - text: This is your router sitting on the table
+    - text: This is your WiFi router sitting on the table
       viewpoint: {fileID: 726034300}
       focus: {fileID: 0}
       transition:
@@ -23371,7 +23548,7 @@ MonoBehaviour:
       highlight: []
       highlightRuntime: 
       order: 1
-      behaviors: 04000000
+      behaviors: 06000000
     - text: The signal interacts with the whole room. Not all of it travels to the
         TV.
       viewpoint: {fileID: 1954677105}
@@ -23419,9 +23596,9 @@ MonoBehaviour:
   - kind: 0
     data: 
     play: FreeRoamTextEntry
-    text: Some paths that the signal takes are stronger than others. Find the path
-      that's the strongest, when you find it, describe this path in the text box
-      below.
+    text: Some paths that the signal takes are stronger than others.\nPress 'E' to
+      exit the menu, and move around to find the path that's strongest, when you
+      find it, describe this path in the text box below.
     cutsceneSteps: []
     onFinish: 0
     finishTransition:
@@ -23484,8 +23661,9 @@ MonoBehaviour:
   - kind: 0
     data: 
     play: FreeRoamTextEntry
-    text: Can you find a spot with weak signal strength? Describe this location in
-      the text box, then press next.
+    text: Can you find a spot with weak signal strength?\nPress 'E' to exit the menu,
+      and look around for a spot with weak signal, when you find one, describe this
+      location in the text box, then press next.
     cutsceneSteps: []
     onFinish: 0
     finishTransition:

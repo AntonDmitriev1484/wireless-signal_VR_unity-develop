@@ -109,7 +109,8 @@ declares `public enum PlayStep`, names its GameObject, and calls `LoadSteps` in 
    `Assets/Objects/CameraCue.prefab`.
 4. A cutscene step's Behaviors list switches on TaskManagerBehaviors for that step (TaskManagerBehaviors.cs):
    NextAfter{Full,Paths,Map,Play} lock Next until that button is pressed, NextAfter7s for 7 s
-   (both together: Next waits for both); Play{Full,Paths}OnStart start the animation. The enum is
+   (both together: Next waits for both); Play{Full,Paths}OnStart start the animation;
+   SelectFull makes Full the selected layer. The enum is
    saved by number: add new members at the end.
 5. A new Play step is a `PlayStep` member plus a `Question` entry or a case in `ShowPlay`.
    Mark the member `[EditableText]` to give its steps a Text field (passed to `ShowPlay`), and
@@ -132,7 +133,7 @@ declares `public enum PlayStep`, names its GameObject, and calls `LoadSteps` in 
 ### State ids
 Every state has an id (red, top right in Play mode), for referring to screens. `FlowGraph` numbers
 them at Start: the running chain from 0, then the other chain; one per Play step, cutscene step
-and flow screen (McqFlow: Question, Explain, Correct, Wrong), plus Complete at the end of a chain.
+and flow screen (McqFlow: Question, Correct, Wrong), plus Complete at the end of a chain.
 The list with labels and Next edges: `Trials/FlowGraph.txt` (each run) or Tools > WiViz > Write
 Flow Graph (`Assets/Scripts/FLOW_GRAPH.txt`, from the open scene). Ids follow the scene: adding
 a step renumbers what comes after. A new flow's screens go in a `FlowScreen[]` that the

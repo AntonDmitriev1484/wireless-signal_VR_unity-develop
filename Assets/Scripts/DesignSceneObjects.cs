@@ -33,7 +33,8 @@ public static class DesignSceneObjects
         ShowMaterialObjects(false);
     }
 
-    public static void ShowMaterialObjects(bool show)
+    // fadeInSeconds > 0: shown objects and labels fade in over that time (FadeIn).
+    public static void ShowMaterialObjects(bool show, float fadeInSeconds = 0f)
     {
         if (woodenShelf != null) woodenShelf.SetActive(show);
         if (metalCabinet != null) metalCabinet.SetActive(show);
@@ -45,6 +46,10 @@ public static class DesignSceneObjects
 
         woodenShelfLabel = SpawnLabelAbove(woodenShelf, "Wooden Shelf", WOOD_BACKDROP);
         metalCabinetLabel = SpawnLabelAbove(metalCabinet, "Metal Cabinet", METAL_BACKDROP);
+
+        if (fadeInSeconds <= 0f) return;
+        foreach (GameObject o in new[] { woodenShelf, metalCabinet, woodenShelfLabel, metalCabinetLabel })
+            FadeIn.Begin(o, fadeInSeconds);
     }
 
     // A text box LABEL_GAP above the top of the object's rendered bounds that turns to face the

@@ -51,8 +51,8 @@ HighlightTestTaskManager -> Design_Demo -> ...      useDesignStudyManagers on
 > flow of section 3.4 without the sets:
 >
 > ```
-> Question -> Explain (Next locked 10 s) -> Correct -> next step
->                                         -> Wrong   -> Question again
+> Question -> Correct -> next step
+>          -> Wrong   -> Question again
 > ```
 >
 > - Options A–D each load `Resources/phone_optimization_data/Router_downlink_{filtered,full,heatmap}_case_<X>.csv`
@@ -65,9 +65,11 @@ HighlightTestTaskManager -> Design_Demo -> ...      useDesignStudyManagers on
 > - Leaving the step (Next after Correct, or Back on the question) puts back the antenna and demo
 >   paths. Back into it from the next step lands on the Correct screen.
 >
-> - After it, the cutscene whose Data is `materials` loads `materials_filtered/_full/_heatmap`, and
+> - After it, the cutscene whose Data is `materials` (on cm_materials; its SelectFull behavior
+>   makes Full the active layer) loads `materials_filtered/_full/_heatmap`, and
 >   the steps after keep that data (any PlayManager step can set Data; Back reloads what the earlier
->   step had). While it is in force the Wooden Shelf and Metal Cabinet are shown, each with its
+>   step had). While it is in force the Wooden Shelf and Metal Cabinet are shown (fading in over 2 s
+>   when they appear, `FadeIn`), each with its
 >   name label above it (as in `Design_MaterialTaskManager`).
 > - `LosCreation` and `ReflectionCreation` are the same flow with a cabinet that moves (Task1's
 >   sections 3.5 and 3.6, without sets): each option's dataset and cabinet model come from
